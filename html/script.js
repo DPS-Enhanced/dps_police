@@ -68,10 +68,12 @@ HeliCam.UpdateScan = (data) => {
 HeliCam.UpdateVehicleInfo = (data) => {
     $(".vehicleinfo").css("display", "block");
     $(".scanBar").css("height", "100%");
-    $(".heli-model").find("p").html("MODEL: " + data.model);
-    $(".heli-plate").find("p").html("PLATE: " + data.plate);
-    $(".heli-street").find("p").html(data.street);
-    $(".heli-speed").find("p").html(data.speed + " KM/U");
+    // DPS: written as plain text, never as HTML. A number plate is text a player can influence,
+    // and as HTML a crafted plate could run code in the screen of the officer looking at it.
+    $(".heli-model").find("p").text("MODEL: " + String(data.model ?? ""));
+    $(".heli-plate").find("p").text("PLATE: " + String(data.plate ?? ""));
+    $(".heli-street").find("p").text(String(data.street ?? ""));
+    $(".heli-speed").find("p").text((Number(data.speed) || 0) + " KM/U");
 }
 
 HeliCam.DisableVehicleInfo = () => {
@@ -84,27 +86,39 @@ HeliCam.Close = () => {
     $(".scanBar").css("height", "0%");
 }
 
+// DPS: true only while the fingerprint scanner is on screen, so a scan cannot be sent without one.
+let fingerprintOpen = false;
+
 Fingerprint.Open = () => {
+    fingerprintOpen = true;
     $(".fingerprint-container").fadeIn(150);
     $(".fingerprint-id").html("Fingerprint ID<p>No result</p>");
 }
 
 Fingerprint.Close = () => {
+    // Always tell the game, even if the scanner is not showing: that call is what gives the
+    // player their mouse and keyboard back.
+    fingerprintOpen = false;
     $(".fingerprint-container").fadeOut(150);
     $.post(`https://${GetParentResourceName()}/closeFingerprint`);
 }
 
 Fingerprint.Update = (data) => {
-    $(".fingerprint-id").html("Fingerprint ID<p>" + data.fingerprintId + "</p>");
+    // DPS: plain text, never HTML.
+    $(".fingerprint-id > p").text(String(data.fingerprintId ?? "No result"));
 }
 
 $(document).on('click', '.take-fingerprint', () => {
+    if (!fingerprintOpen) return;
     $.post(`https://${GetParentResourceName()}/doFingerScan`);
 })
 
 document.onreadystatechange = () => {
     if (document.readyState === "complete") {
         window.addEventListener('message', (event) => {
+            // DPS: ignore anything that is not one of our own messages.
+            if (!event.data || typeof event.data !== "object" || typeof event.data.type !== "string") return;
+
             if (event.data.type == "enablecam") {
                 CameraApp.OpenCameras(event.data.label, event.data.connected, event.data.id, event.data.time);
             } else if (event.data.type == "disablecam") {

@@ -4,8 +4,8 @@ game 'gta5'
 name 'dps_police'
 author 'DPS Enhanced. A port of qbx_policejob by the Qbox Project.'
 description 'Police for Qbox: duty, cuffs, escort, evidence, fingerprints, fines, impound, radar and jail, for every law enforcement job. A port of qbx_policejob.'
-repository 'https://github.com/DPS-Enhanced/dps-enhanced'
-version '0.1.0'
+repository 'https://github.com/DPS-Enhanced/dps_police'
+version '0.1.1'
 license 'GPL-3.0-or-later'
 
 -- This resource takes the place of qbx_policejob. Scripts that call it by that name keep working
