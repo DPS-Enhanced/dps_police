@@ -286,6 +286,9 @@ end
 
 RegisterNUICallback('closeFingerprint', function(_, cb)
     SetNuiFocus(false, false)
+    -- DPS: forget the scan on both ends, so a closed scanner cannot send a result.
+    fingerprintSessionId = nil
+    TriggerServerEvent('police:server:closeFingerprint')
     cb('ok')
 end)
 
@@ -303,7 +306,9 @@ RegisterNetEvent('police:client:showFingerprintId', function(fid)
 end)
 
 RegisterNUICallback('doFingerScan', function(_, cb)
-    TriggerServerEvent('police:server:showFingerprintId', fingerprintSessionId)
+    if fingerprintSessionId then
+        TriggerServerEvent('police:server:showFingerprintId', fingerprintSessionId)
+    end
     cb('ok')
 end)
 

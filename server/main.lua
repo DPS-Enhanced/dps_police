@@ -569,16 +569,62 @@ RegisterNetEvent('evidence:server:AddCasingToInventory', function(casingId, casi
     end
 end)
 
+---DPS: who is scanning whom. Both sides of a scan point at each other, and the server is the only
+---thing that writes here. Before this, any client could open the scanner on any player, and could
+---send a fingerprint result to any player, because the server took the client's word for it.
+---@type table<integer, integer> source -> the other player in the scan
+local fingerprintSessions = {}
+
+---@param src integer
+local function endFingerprintSession(src)
+    local other = fingerprintSessions[src]
+    fingerprintSessions[src] = nil
+    if other and fingerprintSessions[other] == src then
+        fingerprintSessions[other] = nil
+    end
+end
+
 RegisterNetEvent('police:server:showFingerprint', function(playerId)
-    TriggerClientEvent('police:client:showFingerprint', playerId, source)
-    TriggerClientEvent('police:client:showFingerprint', source, playerId)
+    local src = source
+    playerId = tonumber(playerId)
+    if not playerId or playerId == src then return end
+
+    -- Only an on-duty officer may start a scan, and only on someone standing next to them.
+    local officer = exports.qbx_core:GetPlayer(src)
+    if not officer or not IsLeoAndOnDuty(officer) then return end
+    if not exports.qbx_core:GetPlayer(playerId) then return end
+    if isTargetTooFar(src, playerId, 5.0) then return end
+
+    endFingerprintSession(src)
+    endFingerprintSession(playerId)
+    fingerprintSessions[src] = playerId
+    fingerprintSessions[playerId] = src
+
+    TriggerClientEvent('police:client:showFingerprint', playerId, src)
+    TriggerClientEvent('police:client:showFingerprint', src, playerId)
 end)
 
 RegisterNetEvent('police:server:showFingerprintId', function(sessionId)
-    local player = exports.qbx_core:GetPlayer(source)
+    local src = source
+    sessionId = tonumber(sessionId)
+
+    -- The result only goes to the player the server paired this one with.
+    if not sessionId or fingerprintSessions[src] ~= sessionId then return end
+
+    local player = exports.qbx_core:GetPlayer(src)
+    if not player then return end
+
     local fid = player.PlayerData.metadata.fingerprint
     TriggerClientEvent('police:client:showFingerprintId', sessionId, fid)
-    TriggerClientEvent('police:client:showFingerprintId', source, fid)
+    TriggerClientEvent('police:client:showFingerprintId', src, fid)
+end)
+
+RegisterNetEvent('police:server:closeFingerprint', function()
+    endFingerprintSession(source)
+end)
+
+AddEventHandler('playerDropped', function()
+    endFingerprintSession(source)
 end)
 
 RegisterNetEvent('police:server:SetTracker', function(targetId)

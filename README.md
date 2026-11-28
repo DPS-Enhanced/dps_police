@@ -25,6 +25,13 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
 - Fines no longer need a banking script. Before, a server without `Renewed-Banking` threw an error
   after the player had already been charged. Now the fine is taken either way, and it is banked to
   the department only if `Renewed-Banking` is running.
+- **Security fixes (0.1.1).**
+  - The helicopter camera and the fingerprint scanner now write what they show as plain text.
+    Before, a crafted number plate could run code in the screen of the officer looking at it.
+  - Fingerprint scans are checked by the server. Only an on-duty officer can start one, only on
+    someone standing next to them, and the result goes only to the two players in that scan.
+    Before, any player could open the scanner on any other player.
+  - The screen ignores messages that are not its own.
 
 ## Install
 
