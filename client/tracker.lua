@@ -26,10 +26,6 @@ RegisterNetEvent('police:client:SetTracker', function(bool)
     end
 end)
 
-RegisterNetEvent('police:client:SendTrackerLocation', function(requestId)
-    TriggerServerEvent('police:server:SendTrackerLocation', GetEntityCoords(cache.ped), requestId)
-end)
-
 RegisterNetEvent('police:client:TrackerMessage', function(msg, coords)
     PlaySound(-1, 'Lose_1st', 'GTAO_FM_Events_Soundset', false, 0, true)
     exports.qbx_core:Notify(msg, 'inform')

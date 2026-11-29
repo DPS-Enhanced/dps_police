@@ -75,17 +75,20 @@ local function generateId(table)
     return id
 end
 
-RegisterNetEvent('police:server:SendTrackerLocation', function(coords, requestId)
-    local target = exports.qbx_core:GetPlayer(source)
+---DPS: shows an officer where a tracked player is. The server reads the place from its own copy
+---of the tracked player. Before, the tracked player's own game reported the place and named who
+---to tell, so a changed game could send any position to any player.
+---@param officerSrc integer the officer who asked, already checked by the caller
+---@param target Player the tracked player
+function SendTrackerLocation(officerSrc, target)
+    local ped = GetPlayerPed(target.PlayerData.source)
+    if not ped or ped == 0 then return end
+
+    local coords = GetEntityCoords(ped)
     local msg = locale('info.target_location', target.PlayerData.charinfo.firstname, target.PlayerData.charinfo.lastname)
-    local alertData = {
-        title = locale('info.anklet_location'),
-        coords = coords,
-        description = msg
-    }
-    TriggerClientEvent('police:client:TrackerMessage', requestId, msg, coords)
-    TriggerClientEvent('qb-phone:client:addPoliceAlert', requestId, alertData)
-end)
+
+    TriggerClientEvent('police:client:TrackerMessage', officerSrc, msg, { x = coords.x, y = coords.y, z = coords.z })
+end
 
 -- Items
 exports.qbx_core:CreateUseableItem('handcuffs', function(source)
@@ -850,12 +853,24 @@ end)
 
 RegisterNetEvent('police:server:SetTracker', function(targetId)
     local src = source
+    if type(targetId) ~= 'number' or targetId == src then return end
     if isTargetTooFar(src, targetId) then return end
 
+    -- DPS: only an on-duty officer fits or removes a tracker. Before, any player standing close
+    -- could, by sending this event from their own game.
+    local officer = exports.qbx_core:GetPlayer(src)
     local target = exports.qbx_core:GetPlayer(targetId)
-    if not exports.qbx_core:GetPlayer(src) or not target then return end
+    if not officer or not target then return end
+    if not IsLeoAndOnDuty(officer) then
+        return exports.qbx_core:Notify(src, locale('error.on_duty_police_only'), 'error')
+    end
 
     local trackerMeta = target.PlayerData.metadata.tracker
+    report('tracker', {
+        officer = officer.PlayerData.citizenid,
+        citizen = target.PlayerData.citizenid,
+        fitted = not trackerMeta,
+    })
     if trackerMeta then
         target.Functions.SetMetaData('tracker', false)
         exports.qbx_core:Notify(targetId, locale('success.anklet_taken_off'), 'success')

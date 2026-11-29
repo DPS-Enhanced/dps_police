@@ -67,6 +67,14 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
   | `police.impound` | A vehicle is impounded | officer, plate, owned, seized, price, where |
 
   Officer and citizen are citizen IDs. Nothing is stored by this script.
+- **The ankle tracker is made safe (0.3.1).**
+  - Only an on-duty officer can fit or remove one. Before, any player standing close could.
+  - The server reads where a tracked player is from its own copy of them. Before, the tracked
+    player's own game reported the place and named who to tell, so it could send any position
+    to any player.
+  - Fitting or removing one is reported as `police.tracker`.
+  - The last two calls to the old phone script are gone: the tracker alert, and a billing mail
+    that nothing ever sent. This script no longer names any phone.
 
 ## Install
 
