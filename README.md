@@ -54,6 +54,19 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
   - **A flagged plate is checked by the server** against its own list before a call goes out.
   - **An officer going down raises a call by itself,** at top priority. The server writes it from
     its own record of who the officer is. Before, nothing on a DPS server raised this call at all.
+- **Police reports what it does (0.3.0).** Each fine, jailing, cash seizure and impound is
+  reported once to [dps_core](https://github.com/DPS-Enhanced/dps_core), after the server has
+  checked it and done it. A records screen, a log or a jail script can listen there, and this
+  script never has to change for them. A player's game cannot fake a report.
+
+  | Report | Sent when | Details |
+  |---|---|---|
+  | `police.fine` | A fine or a bill is paid | officer, citizen, amount, reason, notes |
+  | `police.jail` | A player is jailed | officer, citizen, months |
+  | `police.cash_seized` | An officer seizes cash | officer, citizen, amount |
+  | `police.impound` | A vehicle is impounded | officer, plate, owned, seized, price, where |
+
+  Officer and citizen are citizen IDs. Nothing is stored by this script.
 
 ## Install
 

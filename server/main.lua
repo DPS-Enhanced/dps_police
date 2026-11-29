@@ -20,6 +20,18 @@ local function depositToDepartment(amount)
     return ok and deposited == true
 end
 
+---DPS: tells dps_core that police did something: a fine, a jailing, a seizure, an impound.
+---Whatever keeps records listens there. Police does not know or care what that is. With no
+---dps_core nothing is reported and nothing breaks.
+---@param kind string 'fine', 'jail', 'cash_seized' or 'impound'
+---@param data table flat details
+local function report(kind, data)
+    if GetResourceState('dps_core') ~= 'started' then return end
+    pcall(function()
+        exports.dps_core:Report('police.' .. kind, data)
+    end)
+end
+
 ---@param player Player
 ---@param minGrade? integer
 ---@return boolean?
@@ -423,6 +435,12 @@ RegisterNetEvent('police:server:BillPlayer', function(targetSrc, price)
 
     if not targetPlayer.Functions.RemoveMoney('bank', price, 'paid-bills') then return end
     depositToDepartment(price)
+    report('fine', {
+        officer = player.PlayerData.citizenid,
+        citizen = targetPlayer.PlayerData.citizenid,
+        amount = price,
+        reason = 'Bill',
+    })
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.fine_received', price), 'inform')
 end)
 
@@ -452,6 +470,11 @@ if not IsUsingXTPrison then
             TriggerClientEvent('police:client:SendToJail', targetPlayer.PlayerData.source, time)
         end
         exports.qbx_core:Notify(src, locale('info.sent_jail_for', time), 'inform')
+        report('jail', {
+            officer = player.PlayerData.citizenid,
+            citizen = targetPlayer.PlayerData.citizenid,
+            months = time,
+        })
     end)
 end
 
@@ -579,6 +602,11 @@ RegisterNetEvent('police:server:SeizeCash', function(targetSrc)
     if not targetPlayer.Functions.RemoveMoney('cash', moneyAmount, 'police-cash-seized') then return end
     player.Functions.AddItem('moneybag', 1, false, { cash = moneyAmount })
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.cash_confiscated'), 'inform')
+    report('cash_seized', {
+        officer = player.PlayerData.citizenid,
+        citizen = targetPlayer.PlayerData.citizenid,
+        amount = moneyAmount,
+    })
 end)
 
 -- Anyone robs a player who is cuffed, dead or has their hands up.
@@ -625,6 +653,15 @@ RegisterNetEvent('police:server:Impound', function(plate, fullImpound, price, bo
             exports.qbx_core:Notify(src, locale('info.vehicle_seized'), 'inform')
         end
     end
+
+    report('impound', {
+        officer = player.PlayerData.citizenid,
+        plate = plate,
+        owned = IsVehicleOwned(plate) and true or false,
+        seized = fullImpound and true or false,
+        price = price,
+        coords = GetEntityCoords(vehicle),
+    })
 
     DeleteEntity(vehicle)
 end)
@@ -886,6 +923,14 @@ RegisterNetEvent('police:server:IssueFine', function(targetSrc, lawViolated, fin
         locale('success.fine_sent', targetPlayer.PlayerData.charinfo.firstname .. ' ' .. targetPlayer.PlayerData.charinfo.lastname, fineAmount),
         'success'
     )
+
+    report('fine', {
+        officer = officerInfo.citizenId,
+        citizen = targetPlayer.PlayerData.citizenid,
+        amount = fineAmount,
+        reason = lawViolated,
+        notes = notes,
+    })
 
     if sharedConfig.fineLogger then
         lib.logger(src, 'issue_fine', json.encode({
