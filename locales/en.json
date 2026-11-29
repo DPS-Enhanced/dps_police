@@ -1,5 +1,6 @@
 {
   "error": {
+    "call_too_soon": "You called a moment ago. Wait before calling again.",
     "in_vehicle": "You can't do it in a vehicle",
     "license_already": "Player already has a license",
     "error_license": "Player doesn't have that license",
@@ -35,6 +36,7 @@
     "fine_payment_failed": "Fine payment failed; the citizen was refunded"
   },
   "success": {
+    "call_sent": "Your call went to the police.",
     "uncuffed": "You have been uncuffed",
     "granted_license": "You have been granted a license",
     "grant_license": "You granted a license",

@@ -182,29 +182,140 @@ RegisterNetEvent('police:server:Radar', function(fine)
     exports.qbx_core:Notify(src, locale('info.fine_received', price), 'inform')
 end)
 
-RegisterNetEvent('police:server:policeAlert', function(text, camId, playerSource)
-    if not playerSource then playerSource = source end
-    local ped = GetPlayerPed(playerSource)
-    local coords = GetEntityCoords(ped)
-    local players = exports.qbx_core:GetQBPlayers()
-    for k, v in pairs(players) do
-        if IsLeoAndOnDuty(v) then
-            if camId then
-                local alertData = {
-                    title = locale('info.new_call'),
-                    coords = coords,
-                    description = text ..
-                        locale('info.camera_id') .. camId
-                }
-                TriggerClientEvent('qb-phone:client:addPoliceAlert', k, alertData)
-                TriggerClientEvent('police:client:policeAlert', k, coords, text, camId)
-            else
-                local alertData = { title = locale('info.new_call'), coords = coords, description = text }
-                TriggerClientEvent('qb-phone:client:addPoliceAlert', k, alertData)
-                TriggerClientEvent('police:client:policeAlert', k, coords, text)
-            end
+-- Calls to police.
+--
+-- Every call takes one road: RaisePoliceCall. It puts the call on the dispatch board through
+-- dps_core, and gives each on-duty officer a notice and a map blip. Before this, each alert sent
+-- its own message straight to officers' games and nothing reached the board.
+--
+-- Three of the calls start in a player's game (a typed 911 message, an alert another script
+-- asks for, a plate reader hit). For those the server decides where the call is, how often one
+-- player may send one, and cuts the words down to plain text before any officer sees them.
+
+---@param text any
+---@param limit integer
+---@return string? clean nil when nothing usable is left
+local function cleanCallText(text, limit)
+    if type(text) ~= 'string' then return nil end
+
+    local clean = text:gsub("[^%w%s,%.%-'#/:!%?%(%)|]", ''):gsub('%s+', ' '):gsub('^ ', ''):sub(1, limit)
+    return clean:find('%w') and clean or nil
+end
+
+---@type table<string, table<integer, integer>> kind of call -> source -> os.time() of their last one
+local lastCall = {}
+
+---Has this player sent this kind of call too recently?
+---@param kind string
+---@param src integer
+---@param gap integer seconds that must pass between two
+---@return boolean tooSoon
+local function callTooSoon(kind, src, gap)
+    local sent = lastCall[kind]
+    if not sent then
+        sent = {}
+        lastCall[kind] = sent
+    end
+
+    local now = os.time()
+    if now - (sent[src] or 0) < gap then return true end
+    sent[src] = now
+    return false
+end
+
+AddEventHandler('playerDropped', function()
+    for _, sent in pairs(lastCall) do sent[source] = nil end
+end)
+
+---Used by the /911p command in commands.lua.
+---@param src integer
+---@return boolean tooSoon
+function Is911TooSoon(src)
+    return callTooSoon('911', src, 30)
+end
+
+---Used by the /911p command in commands.lua.
+---@param message any what the player typed
+---@return string? clean
+function Clean911Text(message)
+    return cleanCallText(message, 64)
+end
+
+---Raises a call to police. The one road every call takes.
+---@param call { coords: vector3, text: string, code: string?, priority: integer?, camId: integer? }
+---  coords    where it is. Always the server's own reading, never a player's word.
+---  text      what happened. Already cleaned by the caller if it came from a player.
+---  code      short code for the board. Default '10-00'.
+---  priority  1 is the most urgent. Default 3.
+---  camId     a security camera officers can view, if the call came from one
+function RaisePoliceCall(call)
+    local coords, text = call.coords, call.text
+
+    -- The dispatch board, through dps_core. Nothing breaks if it is not running.
+    if GetResourceState('dps_core') == 'started' then
+        pcall(function()
+            exports.dps_core:Dispatch({
+                code = call.code or '10-00',
+                type = text,
+                priority = call.priority or 3,
+                coords = { x = coords.x, y = coords.y, z = coords.z },
+            })
+        end)
+    end
+
+    -- A notice and a blip for every officer on duty.
+    for _, player in pairs(exports.qbx_core:GetQBPlayers()) do
+        if IsLeoAndOnDuty(player) then
+            TriggerClientEvent('police:client:policeAlert', player.PlayerData.source, coords, text, call.camId)
         end
     end
+end
+
+-- Another script's client asks for a police alert, for example a store robbery. This is the
+-- event Qbox scripts already use, so it keeps its name.
+RegisterNetEvent('police:server:policeAlert', function(text, camId)
+    local src = source --[[@as integer]]
+    -- A third value used to name the player the call was "at". It is ignored: a call is always
+    -- at the player who sent it.
+    local ped = GetPlayerPed(src)
+    if not ped or ped == 0 then return end
+
+    local clean = cleanCallText(text, 64)
+    if not clean or callTooSoon('alert', src, 10) then return end
+
+    RaisePoliceCall({
+        coords = GetEntityCoords(ped),
+        text = clean,
+        camId = type(camId) == 'number' and math.tointeger(camId) or nil,
+    })
+end)
+
+-- An officer has gone down. The server writes the words itself, from its own record of who the
+-- officer is, and checks that they really are police, on duty and down.
+RegisterNetEvent('police:server:officerDown', function()
+    local src = source --[[@as integer]]
+
+    -- The player's game asks the moment it goes down. Give the server's own record of that a
+    -- moment to catch up before checking it.
+    SetTimeout(1500, function()
+        local player = exports.qbx_core:GetPlayer(src)
+        if not player or not IsLeoAndOnDuty(player) then return end
+
+        local metadata = player.PlayerData.metadata
+        if not (metadata.isdead or metadata.inlaststand) then return end
+        if callTooSoon('officerDown', src, 60) then return end
+
+        local ped = GetPlayerPed(src)
+        if not ped or ped == 0 then return end
+
+        RaisePoliceCall({
+            coords = GetEntityCoords(ped),
+            text = cleanCallText(locale('info.officer_down', player.PlayerData.charinfo.lastname, metadata.callsign or 'N/A'), 64)
+                or locale('info.new_call'),
+            code = '10-99',
+            priority = 1,
+        })
+    end)
 end)
 
 RegisterNetEvent('police:server:TakeOutImpound', function(plate, garage)
@@ -355,23 +466,25 @@ RegisterNetEvent('heli:spotlight', function(state)
     TriggerClientEvent('heli:spotlight', -1, source, state)
 end)
 
-RegisterNetEvent('police:server:FlaggedPlateTriggered', function(radar, plate, street)
+-- A speed camera read a plate that is flagged. The player's game reports the hit, so the server
+-- checks the plate against its own list before any call goes out.
+RegisterNetEvent('police:server:FlaggedPlateTriggered', function(radar, plate)
     local src = tonumber(source)
     if not src then return end
-    local coords = GetEntityCoords(GetPlayerPed(src))
-    local players = exports.qbx_core:GetQBPlayers()
-    for i = 1, #players do
-        if IsLeoAndOnDuty(players[i]) then
-            local alertData = {
-                title = locale('info.new_call'),
-                coords = coords,
-                description = locale(
-                    'info.plate_triggered', plate, street, radar)
-            }
-            TriggerClientEvent('qb-phone:client:addPoliceAlert', i, alertData)
-            TriggerClientEvent('police:client:policeAlert', i, coords, locale('info.plate_triggered_blip', radar))
-        end
-    end
+    if type(plate) ~= 'string' or not isPlateFlagged(plate) then return end
+    if callTooSoon('plate', src, 30) then return end
+
+    local ped = GetPlayerPed(src)
+    if not ped or ped == 0 then return end
+
+    local radarId = type(radar) == 'number' and math.tointeger(radar) or 0
+
+    RaisePoliceCall({
+        coords = GetEntityCoords(ped),
+        text = cleanCallText(locale('info.plate_triggered_blip', radarId) .. ': ' .. plate, 64) or locale('info.new_call'),
+        code = '10-60',
+        priority = 3,
+    })
 end)
 
 RegisterNetEvent('police:server:SearchPlayer', function(targetSrc)
