@@ -385,34 +385,105 @@ RegisterNetEvent('police:server:SearchPlayer', function(targetSrc)
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.being_searched'), 'inform')
 end)
 
-RegisterNetEvent('police:server:SeizeCash', function(targetSrc)
-    local src = source
-    if isTargetTooFar(src, targetSrc) then return end
+-- Taking another player's cash.
+--
+-- Both events below move ALL of a player's cash, so the server decides whether that is allowed.
+-- A client only asks. Before this, the only check was "standing close": the rule that the target
+-- had to be cuffed, dead or hands up was checked in the asking player's own game, and a changed
+-- game could skip it.
+
+---The two players in a cash event, once the request is known to be sane: a real other player, in
+---the same world, standing close.
+---@param src integer the player asking
+---@param targetSrc any what they sent as the target
+---@return table? player, table? targetPlayer nil, nil when the request is refused
+local function cashEventPlayers(src, targetSrc)
+    if type(targetSrc) ~= 'number' or not math.tointeger(targetSrc) or targetSrc <= 0 or targetSrc == src then return end
 
     local player = exports.qbx_core:GetPlayer(src)
-    if not player then return end
     local targetPlayer = exports.qbx_core:GetPlayer(targetSrc)
-    if not targetPlayer then return end
+    if not player or not targetPlayer then return end
+
+    if GetPlayerPed(src) == 0 or GetPlayerPed(targetSrc) == 0
+        or GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc)
+        or isTargetTooFar(src, targetSrc) then
+        exports.qbx_core:Notify(src, locale('error.target_too_far'), 'error')
+        return
+    end
+
+    return player, targetPlayer
+end
+
+---Is this player in a state where their cash can be taken?
+---
+---Cuffed and dead are kept by the server. Hands up cannot be seen from the server, so that one
+---comes from `canSteal`, a value the inventory has the TARGET's own game report. A target can
+---only use it to protect their own cash. The player asking has no say in it.
+---@param targetPlayer table
+---@return boolean
+local function canTakeCashFrom(targetPlayer)
+    local metadata = targetPlayer.PlayerData.metadata
+
+    if metadata.ishandcuffed or metadata.isdead then return true end
+
+    return Player(targetPlayer.PlayerData.source).state.canSteal == true
+end
+
+---@type table<integer, integer> source -> os.time() of their last cash event, to stop repeats
+local lastCashEvent = {}
+
+---@param src integer
+---@return boolean tooSoon
+local function cashEventTooSoon(src)
+    local now = os.time()
+    if now - (lastCashEvent[src] or 0) < 5 then return true end
+    lastCashEvent[src] = now
+    return false
+end
+
+AddEventHandler('playerDropped', function()
+    lastCashEvent[source] = nil
+end)
+
+-- An officer seizes a suspect's cash into a money bag.
+RegisterNetEvent('police:server:SeizeCash', function(targetSrc)
+    local src = source
+    local player, targetPlayer = cashEventPlayers(src, targetSrc)
+    if not player or not targetPlayer then return end
+
+    if not IsLeoAndOnDuty(player) then
+        return exports.qbx_core:Notify(src, locale('error.on_duty_police_only'), 'error')
+    end
+    if not canTakeCashFrom(targetPlayer) then
+        return exports.qbx_core:Notify(src, locale('error.not_cuffed_dead'), 'error')
+    end
+    if cashEventTooSoon(src) then return end
 
     local moneyAmount = targetPlayer.PlayerData.money.cash
-    targetPlayer.Functions.RemoveMoney('cash', moneyAmount, 'police-cash-seized')
+    if moneyAmount <= 0 then return end
+
+    -- Only hand over the bag if the cash really left the suspect.
+    if not targetPlayer.Functions.RemoveMoney('cash', moneyAmount, 'police-cash-seized') then return end
     player.Functions.AddItem('moneybag', 1, false, { cash = moneyAmount })
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.cash_confiscated'), 'inform')
 end)
 
+-- Anyone robs a player who is cuffed, dead or has their hands up.
 RegisterNetEvent('police:server:RobPlayer', function(targetSrc)
     local src = source
-    if isTargetTooFar(src, targetSrc) then return end
-
-    local player = exports.qbx_core:GetPlayer(src)
-    if not player then return end
-    local targetPlayer = exports.qbx_core:GetPlayer(targetSrc)
+    local player, targetPlayer = cashEventPlayers(src, targetSrc)
     if not player or not targetPlayer then return end
 
-    local money = targetPlayer.PlayerData.money.cash
-    if targetPlayer.Functions.RemoveMoney('cash', money, 'police-player-robbed') then
-        player.Functions.AddMoney('cash', money, 'police-player-robbed')
+    if not canTakeCashFrom(targetPlayer) then
+        return exports.qbx_core:Notify(src, locale('error.no_rob'), 'error')
     end
+    if cashEventTooSoon(src) then return end
+
+    local money = targetPlayer.PlayerData.money.cash
+    if money <= 0 then return end
+
+    if not targetPlayer.Functions.RemoveMoney('cash', money, 'police-player-robbed') then return end
+    player.Functions.AddMoney('cash', money, 'police-player-robbed')
 
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.cash_robbed', money), 'inform')
     exports.qbx_core:Notify(player.PlayerData.source, locale('info.stolen_money', money), 'inform')
