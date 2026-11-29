@@ -32,6 +32,24 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
     someone standing next to them, and the result goes only to the two players in that scan.
     Before, any player could open the scanner on any other player.
   - The screen ignores messages that are not its own.
+- **Taking a player's cash is checked by the server (0.1.2).** Robbing a player and seizing a
+  suspect's cash both move all of that player's cash. Before, the server checked only that the two
+  players were standing close: any player with a changed game could take anyone's cash. Now:
+  - Seizing cash needs an on-duty officer.
+  - Both need the other player to be cuffed, dead, or have their hands up. The server reads that
+    itself and does not take the asking player's word for it.
+  - Both refuse a request aimed at yourself, at a player in another world, or repeated within five
+    seconds.
+  - The money bag or the cash is only handed over if the cash really left the other player.
+- **Taking a player's cash is checked by the server (0.1.2).** Robbing a player and seizing a
+  suspect's cash both move all of that player's cash. Before, the server checked only that the two
+  players were standing close: any player with a changed game could take anyone's cash. Now:
+  - Seizing cash needs an on-duty officer.
+  - Both need the other player to be cuffed, dead, or have their hands up. The server reads that
+    itself and does not take the asking player's word for it.
+  - Both refuse a request aimed at yourself, at a player in another world, or repeated within five
+    seconds.
+  - The money bag or the cash is only handed over if the cash really left the other player.
 
 ## Install
 
