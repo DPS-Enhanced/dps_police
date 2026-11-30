@@ -149,6 +149,7 @@ RegisterNetEvent('police:client:policeAlert', function(coords, text, camId)
         SetBlipAlpha(blip2, transG)
         if transG == 0 then
             RemoveBlip(blip)
+            RemoveBlip(blip2)
             return
         end
     end
@@ -164,10 +165,24 @@ if not isUsingXTPrison then
     end)
 end
 
+-- This officer has gone down. The server writes the call itself, from its own record of who
+-- the officer is. Medics are called by the medical script when any player goes down.
 RegisterNetEvent('police:client:SendPoliceEmergencyAlert', function()
-    TriggerServerEvent('police:server:policeAlert', locale('info.officer_down', QBX.PlayerData.charinfo.lastname, QBX.PlayerData.metadata.callsign))
-    TriggerServerEvent('hospital:server:ambulanceAlert', locale('info.officer_down', QBX.PlayerData.charinfo.lastname, QBX.PlayerData.metadata.callsign))
+    TriggerServerEvent('police:server:officerDown')
 end)
+
+-- Nothing fired the event above on a DPS server, so an officer going down raised no call. The
+-- medical script announces when this player goes down or dies. Ask the server then. It checks
+-- that this player really is police, on duty and down, and it allows one call a minute.
+local function officerDown()
+    local job = QBX.PlayerData and QBX.PlayerData.job
+    if job and job.type == 'leo' and job.onduty then
+        TriggerServerEvent('police:server:officerDown')
+    end
+end
+
+AddEventHandler('qbx_medical:client:onPlayerLaststand', officerDown)
+AddEventHandler('qbx_medical:client:onPlayerDied', officerDown)
 
 CreateThread(function()
     for i = 1, #config.locations.stations do

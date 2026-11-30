@@ -41,15 +41,19 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
   - Both refuse a request aimed at yourself, at a player in another world, or repeated within five
     seconds.
   - The money bag or the cash is only handed over if the cash really left the other player.
-- **Taking a player's cash is checked by the server (0.1.2).** Robbing a player and seizing a
-  suspect's cash both move all of that player's cash. Before, the server checked only that the two
-  players were standing close: any player with a changed game could take anyone's cash. Now:
-  - Seizing cash needs an on-duty officer.
-  - Both need the other player to be cuffed, dead, or have their hands up. The server reads that
-    itself and does not take the asking player's word for it.
-  - Both refuse a request aimed at yourself, at a player in another world, or repeated within five
-    seconds.
-  - The money bag or the cash is only handed over if the cash really left the other player.
+- **Every call to police goes to the dispatch board (0.2.0).** Before, each alert sent its own
+  message straight to officers' games and nothing reached the board. Now a 911 call, an alert
+  another script asks for, a flagged plate and an officer going down all take one road. Each
+  lands on the board through [dps_core](https://github.com/DPS-Enhanced/dps_core), and each
+  on-duty officer still gets a notice and a map blip.
+  - **A call is always where the caller is.** Before, a player's game could name any player as the
+    place of the call.
+  - **The words are cleaned.** What a player types reaches officers' screens as plain text only.
+  - **Calls cannot be flooded.** One 911 call every 30 seconds for each player, and limits on the
+    others.
+  - **A flagged plate is checked by the server** against its own list before a call goes out.
+  - **An officer going down raises a call by itself,** at top priority. The server writes it from
+    its own record of who the officer is. Before, nothing on a DPS server raised this call at all.
 
 ## Install
 

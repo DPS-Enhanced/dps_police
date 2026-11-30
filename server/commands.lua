@@ -387,17 +387,23 @@ lib.addCommand('911p', {
         help = locale('commands.message_sent')
     }},
 }, function(source, args)
-    local message = args.message or locale('commands.civilian_call')
     local ped = GetPlayerPed(source)
-    local coords = GetEntityCoords(ped)
-    local players = exports.qbx_core:GetQBPlayers()
-    for i = 1, #players do
-        if IsLeoAndOnDuty(players[i]) then
-            local alertData = {title = locale('commands.emergency_call'), coords = {x = coords.x, y = coords.y, z = coords.z}, description = message}
-            TriggerClientEvent('qb-phone:client:addPoliceAlert', players[i].PlayerData.source, alertData)
-            TriggerClientEvent('police:client:policeAlert', players[i].PlayerData.source, coords, message)
-        end
+    if not ped or ped == 0 then return end
+
+    -- One 911 call every 30 seconds for each player, so the board cannot be flooded.
+    if Is911TooSoon(source) then
+        return exports.qbx_core:Notify(source, locale('error.call_too_soon'), 'error')
     end
+
+    -- The words a player typed go on officers' screens, so RaisePoliceCall gets them cleaned.
+    RaisePoliceCall({
+        coords = GetEntityCoords(ped),
+        text = Clean911Text(args.message) or locale('commands.civilian_call'),
+        code = '911',
+        priority = 2,
+    })
+
+    exports.qbx_core:Notify(source, locale('success.call_sent'), 'success')
 end)
 
 lib.addCommand('fine', {
