@@ -67,6 +67,16 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
   | `police.impound` | A vehicle is impounded | officer, plate, owned, seized, price, where |
 
   Officer and citizen are citizen IDs. Nothing is stored by this script.
+- **Fines work, and take one road (0.4.0).** Before, a fine was taken from the player and then
+  paid to a banking script by name. On a server without that script the payment failed and the
+  player was refunded, so no fine could ever be issued.
+  - A fine, a bill and a speed camera fine now all pay into a department's account through
+    [dps_core](https://github.com/DPS-Enhanced/dps_core). No banking script is named.
+  - The money goes to **the officer's own department**: a sheriff's fine pays the sheriff's
+    account. A speed camera pays `police`.
+  - If the money cannot be banked, the player gets it back. A fine never just vanishes.
+  - A bill now needs the officer on duty, and its amount is checked the same way as a fine's.
+  - A speed camera fine must be one of the fines in the config.
 - **The ankle tracker is made safe (0.3.1).**
   - Only an on-duty officer can fit or remove one. Before, any player standing close could.
   - The server reads where a tracked player is from its own copy of them. Before, the tracked

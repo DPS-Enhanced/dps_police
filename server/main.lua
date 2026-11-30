@@ -7,15 +7,18 @@ local updatingCops = false
 Plates = {}
 IsUsingXTPrison = GetResourceState('xt-prison'):find('start')
 
----DPS: pays a fine into the police department's account. qbx_policejob called Renewed-Banking
----directly, which threw an error on a server without it, after the player had already been
----charged. Now a missing banking script just means the money is not banked anywhere.
+---DPS: pays a fine into a department's account, through dps_core. Every fine, bill and speed
+---camera fine takes this one road. qbx_policejob called a banking script by name, which failed
+---on a server without it after the player had already been charged.
 ---@param amount number
+---@param department string? the job the money belongs to. The officer's own job. 'police' when there is no officer, as with a speed camera.
+---@param reason string? why, for the account's ledger
+---@param by string? the citizen ID of the officer
 ---@return boolean deposited
-local function depositToDepartment(amount)
-    if GetResourceState('Renewed-Banking') ~= 'started' then return false end
+local function depositToDepartment(amount, department, reason, by)
+    if GetResourceState('dps_core') ~= 'started' then return false end
     local ok, deposited = pcall(function()
-        return exports['Renewed-Banking']:addAccountMoney('police', amount)
+        return exports.dps_core:AccountAdd(department or 'police', amount, reason, by)
     end)
     return ok and deposited == true
 end
@@ -190,10 +193,13 @@ end
 -- Events
 RegisterNetEvent('police:server:Radar', function(fine)
     local src    = source
-    local price  = sharedConfig.radars.speedFines[fine].fine
+    -- The player's game names which fine. It must be one of the fines in the config.
+    local entry  = type(fine) == 'number' and sharedConfig.radars.speedFines[fine]
+    local price  = entry and math.floor(tonumber(entry.fine) or 0) or 0
     local player = exports.qbx_core:GetPlayer(src)
-    if not player.Functions.RemoveMoney('bank', math.floor(price), 'Radar Fine') then return end
-    depositToDepartment(price)
+    if price < 1 or not player then return end
+    if not player.Functions.RemoveMoney('bank', price, 'Radar Fine') then return end
+    depositToDepartment(price, 'police', 'Speed camera fine')
     exports.qbx_core:Notify(src, locale('info.fine_received', price), 'inform')
 end)
 
@@ -432,12 +438,17 @@ RegisterNetEvent('police:server:BillPlayer', function(targetSrc, price)
     if isTargetTooFar(src, targetSrc) then return end
 
     local player = exports.qbx_core:GetPlayer(src)
-    if not player or player.PlayerData.job.type ~= 'leo' then return end
+    if not player or not IsLeoAndOnDuty(player) then return end
     local targetPlayer = exports.qbx_core:GetPlayer(targetSrc)
     if not targetPlayer then return end
 
+    -- DPS: the amount comes from the officer's game. A whole number, within the same limit as a fine.
+    if type(price) ~= 'number' or not math.tointeger(price) or price < 1 or price > (sharedConfig.maxFine or 100000) then
+        return exports.qbx_core:Notify(src, locale('error.invalid_fine'), 'error')
+    end
+
     if not targetPlayer.Functions.RemoveMoney('bank', price, 'paid-bills') then return end
-    depositToDepartment(price)
+    depositToDepartment(price, player.PlayerData.job.name, 'Bill', player.PlayerData.citizenid)
     report('fine', {
         officer = player.PlayerData.citizenid,
         citizen = targetPlayer.PlayerData.citizenid,
@@ -922,10 +933,9 @@ RegisterNetEvent('police:server:IssueFine', function(targetSrc, lawViolated, fin
         return exports.qbx_core:Notify(src, locale('error.insufficient_funds'), 'error')
     end
 
-    local success, deposited = pcall(function()
-        return exports['Renewed-Banking']:addAccountMoney('police', fineAmount)
-    end)
-    if not success or not deposited then
+    -- The money goes to the officer's own department. If it cannot be banked, the player gets it
+    -- back: a fine must never just vanish.
+    if not depositToDepartment(fineAmount, officer.PlayerData.job.name, 'Fine: ' .. lawViolated, officerInfo.citizenId) then
         targetPlayer.Functions.AddMoney('bank', fineAmount, 'police-fine-refund')
         return exports.qbx_core:Notify(src, locale('error.fine_payment_failed'), 'error')
     end
