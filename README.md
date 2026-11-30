@@ -94,8 +94,13 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
 
 Needs `ox_lib`, `oxmysql`, `qbx_core` and `ox_inventory`.
 
-Works better with, but does not need: `Renewed-Banking` (department account), `qbx_prison` or
-`xt-prison` (jail), `InteractSound` (cuff sounds).
+It works with these other DPS resources:
+
+| Resource | What it does for police |
+|---|---|
+| [dps_core](https://github.com/DPS-Enhanced/dps_core) | Calls to the dispatch board, the department account that fines are paid into, and reports |
+| [dps_jail](https://github.com/DPS-Enhanced/dps_jail) | Holds a prisoner for the sentence. `/jail` hands them over with no other set-up. |
+| [dps_lib](https://github.com/DPS-Enhanced/dps_lib) | The cuff and speed camera sounds |
 
 These items must exist in ox_inventory: `handcuffs`, `empty_evidence_bag`, `filled_evidence_bag`,
 `heavyarmor`, `police_stormram`.
