@@ -7,17 +7,32 @@ local updatingCops = false
 Plates = {}
 IsUsingXTPrison = GetResourceState('xt-prison'):find('start')
 
----DPS: pays a fine into the police department's account. qbx_policejob called Renewed-Banking
----directly, which threw an error on a server without it, after the player had already been
----charged. Now a missing banking script just means the money is not banked anywhere.
+---DPS: pays a fine into a department's account, through dps_core. Every fine, bill and speed
+---camera fine takes this one road. qbx_policejob called a banking script by name, which failed
+---on a server without it after the player had already been charged.
 ---@param amount number
+---@param department string? the job the money belongs to. The officer's own job. 'police' when there is no officer, as with a speed camera.
+---@param reason string? why, for the account's ledger
+---@param by string? the citizen ID of the officer
 ---@return boolean deposited
-local function depositToDepartment(amount)
-    if GetResourceState('Renewed-Banking') ~= 'started' then return false end
+local function depositToDepartment(amount, department, reason, by)
+    if GetResourceState('dps_core') ~= 'started' then return false end
     local ok, deposited = pcall(function()
-        return exports['Renewed-Banking']:addAccountMoney('police', amount)
+        return exports.dps_core:AccountAdd(department or 'police', amount, reason, by)
     end)
     return ok and deposited == true
+end
+
+---DPS: tells dps_core that police did something: a fine, a jailing, a seizure, an impound.
+---Whatever keeps records listens there. Police does not know or care what that is. With no
+---dps_core nothing is reported and nothing breaks.
+---@param kind string 'fine', 'jail', 'cash_seized' or 'impound'
+---@param data table flat details
+local function report(kind, data)
+    if GetResourceState('dps_core') ~= 'started' then return end
+    pcall(function()
+        exports.dps_core:Report('police.' .. kind, data)
+    end)
 end
 
 ---@param player Player
@@ -63,17 +78,20 @@ local function generateId(table)
     return id
 end
 
-RegisterNetEvent('police:server:SendTrackerLocation', function(coords, requestId)
-    local target = exports.qbx_core:GetPlayer(source)
+---DPS: shows an officer where a tracked player is. The server reads the place from its own copy
+---of the tracked player. Before, the tracked player's own game reported the place and named who
+---to tell, so a changed game could send any position to any player.
+---@param officerSrc integer the officer who asked, already checked by the caller
+---@param target Player the tracked player
+function SendTrackerLocation(officerSrc, target)
+    local ped = GetPlayerPed(target.PlayerData.source)
+    if not ped or ped == 0 then return end
+
+    local coords = GetEntityCoords(ped)
     local msg = locale('info.target_location', target.PlayerData.charinfo.firstname, target.PlayerData.charinfo.lastname)
-    local alertData = {
-        title = locale('info.anklet_location'),
-        coords = coords,
-        description = msg
-    }
-    TriggerClientEvent('police:client:TrackerMessage', requestId, msg, coords)
-    TriggerClientEvent('qb-phone:client:addPoliceAlert', requestId, alertData)
-end)
+
+    TriggerClientEvent('police:client:TrackerMessage', officerSrc, msg, { x = coords.x, y = coords.y, z = coords.z })
+end
 
 -- Items
 exports.qbx_core:CreateUseableItem('handcuffs', function(source)
@@ -175,10 +193,13 @@ end
 -- Events
 RegisterNetEvent('police:server:Radar', function(fine)
     local src    = source
-    local price  = sharedConfig.radars.speedFines[fine].fine
+    -- The player's game names which fine. It must be one of the fines in the config.
+    local entry  = type(fine) == 'number' and sharedConfig.radars.speedFines[fine]
+    local price  = entry and math.floor(tonumber(entry.fine) or 0) or 0
     local player = exports.qbx_core:GetPlayer(src)
-    if not player.Functions.RemoveMoney('bank', math.floor(price), 'Radar Fine') then return end
-    depositToDepartment(price)
+    if price < 1 or not player then return end
+    if not player.Functions.RemoveMoney('bank', price, 'Radar Fine') then return end
+    depositToDepartment(price, 'police', 'Speed camera fine')
     exports.qbx_core:Notify(src, locale('info.fine_received', price), 'inform')
 end)
 
@@ -417,12 +438,23 @@ RegisterNetEvent('police:server:BillPlayer', function(targetSrc, price)
     if isTargetTooFar(src, targetSrc) then return end
 
     local player = exports.qbx_core:GetPlayer(src)
-    if not player or player.PlayerData.job.type ~= 'leo' then return end
+    if not player or not IsLeoAndOnDuty(player) then return end
     local targetPlayer = exports.qbx_core:GetPlayer(targetSrc)
     if not targetPlayer then return end
 
+    -- DPS: the amount comes from the officer's game. A whole number, within the same limit as a fine.
+    if type(price) ~= 'number' or not math.tointeger(price) or price < 1 or price > (sharedConfig.maxFine or 100000) then
+        return exports.qbx_core:Notify(src, locale('error.invalid_fine'), 'error')
+    end
+
     if not targetPlayer.Functions.RemoveMoney('bank', price, 'paid-bills') then return end
-    depositToDepartment(price)
+    depositToDepartment(price, player.PlayerData.job.name, 'Bill', player.PlayerData.citizenid)
+    report('fine', {
+        officer = player.PlayerData.citizenid,
+        citizen = targetPlayer.PlayerData.citizenid,
+        amount = price,
+        reason = 'Bill',
+    })
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.fine_received', price), 'inform')
 end)
 
@@ -452,6 +484,11 @@ if not IsUsingXTPrison then
             TriggerClientEvent('police:client:SendToJail', targetPlayer.PlayerData.source, time)
         end
         exports.qbx_core:Notify(src, locale('info.sent_jail_for', time), 'inform')
+        report('jail', {
+            officer = player.PlayerData.citizenid,
+            citizen = targetPlayer.PlayerData.citizenid,
+            months = time,
+        })
     end)
 end
 
@@ -579,6 +616,11 @@ RegisterNetEvent('police:server:SeizeCash', function(targetSrc)
     if not targetPlayer.Functions.RemoveMoney('cash', moneyAmount, 'police-cash-seized') then return end
     player.Functions.AddItem('moneybag', 1, false, { cash = moneyAmount })
     exports.qbx_core:Notify(targetPlayer.PlayerData.source, locale('info.cash_confiscated'), 'inform')
+    report('cash_seized', {
+        officer = player.PlayerData.citizenid,
+        citizen = targetPlayer.PlayerData.citizenid,
+        amount = moneyAmount,
+    })
 end)
 
 -- Anyone robs a player who is cuffed, dead or has their hands up.
@@ -625,6 +667,15 @@ RegisterNetEvent('police:server:Impound', function(plate, fullImpound, price, bo
             exports.qbx_core:Notify(src, locale('info.vehicle_seized'), 'inform')
         end
     end
+
+    report('impound', {
+        officer = player.PlayerData.citizenid,
+        plate = plate,
+        owned = IsVehicleOwned(plate) and true or false,
+        seized = fullImpound and true or false,
+        price = price,
+        coords = GetEntityCoords(vehicle),
+    })
 
     DeleteEntity(vehicle)
 end)
@@ -813,12 +864,24 @@ end)
 
 RegisterNetEvent('police:server:SetTracker', function(targetId)
     local src = source
+    if type(targetId) ~= 'number' or targetId == src then return end
     if isTargetTooFar(src, targetId) then return end
 
+    -- DPS: only an on-duty officer fits or removes a tracker. Before, any player standing close
+    -- could, by sending this event from their own game.
+    local officer = exports.qbx_core:GetPlayer(src)
     local target = exports.qbx_core:GetPlayer(targetId)
-    if not exports.qbx_core:GetPlayer(src) or not target then return end
+    if not officer or not target then return end
+    if not IsLeoAndOnDuty(officer) then
+        return exports.qbx_core:Notify(src, locale('error.on_duty_police_only'), 'error')
+    end
 
     local trackerMeta = target.PlayerData.metadata.tracker
+    report('tracker', {
+        officer = officer.PlayerData.citizenid,
+        citizen = target.PlayerData.citizenid,
+        fitted = not trackerMeta,
+    })
     if trackerMeta then
         target.Functions.SetMetaData('tracker', false)
         exports.qbx_core:Notify(targetId, locale('success.anklet_taken_off'), 'success')
@@ -870,10 +933,9 @@ RegisterNetEvent('police:server:IssueFine', function(targetSrc, lawViolated, fin
         return exports.qbx_core:Notify(src, locale('error.insufficient_funds'), 'error')
     end
 
-    local success, deposited = pcall(function()
-        return exports['Renewed-Banking']:addAccountMoney('police', fineAmount)
-    end)
-    if not success or not deposited then
+    -- The money goes to the officer's own department. If it cannot be banked, the player gets it
+    -- back: a fine must never just vanish.
+    if not depositToDepartment(fineAmount, officer.PlayerData.job.name, 'Fine: ' .. lawViolated, officerInfo.citizenId) then
         targetPlayer.Functions.AddMoney('bank', fineAmount, 'police-fine-refund')
         return exports.qbx_core:Notify(src, locale('error.fine_payment_failed'), 'error')
     end
@@ -886,6 +948,14 @@ RegisterNetEvent('police:server:IssueFine', function(targetSrc, lawViolated, fin
         locale('success.fine_sent', targetPlayer.PlayerData.charinfo.firstname .. ' ' .. targetPlayer.PlayerData.charinfo.lastname, fineAmount),
         'success'
     )
+
+    report('fine', {
+        officer = officerInfo.citizenId,
+        citizen = targetPlayer.PlayerData.citizenid,
+        amount = fineAmount,
+        reason = lawViolated,
+        notes = notes,
+    })
 
     if sharedConfig.fineLogger then
         lib.logger(src, 'issue_fine', json.encode({

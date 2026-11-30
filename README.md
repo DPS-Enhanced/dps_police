@@ -54,6 +54,37 @@ counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Gu
   - **A flagged plate is checked by the server** against its own list before a call goes out.
   - **An officer going down raises a call by itself,** at top priority. The server writes it from
     its own record of who the officer is. Before, nothing on a DPS server raised this call at all.
+- **Police reports what it does (0.3.0).** Each fine, jailing, cash seizure and impound is
+  reported once to [dps_core](https://github.com/DPS-Enhanced/dps_core), after the server has
+  checked it and done it. A records screen, a log or a jail script can listen there, and this
+  script never has to change for them. A player's game cannot fake a report.
+
+  | Report | Sent when | Details |
+  |---|---|---|
+  | `police.fine` | A fine or a bill is paid | officer, citizen, amount, reason, notes |
+  | `police.jail` | A player is jailed | officer, citizen, months |
+  | `police.cash_seized` | An officer seizes cash | officer, citizen, amount |
+  | `police.impound` | A vehicle is impounded | officer, plate, owned, seized, price, where |
+
+  Officer and citizen are citizen IDs. Nothing is stored by this script.
+- **Fines work, and take one road (0.4.0).** Before, a fine was taken from the player and then
+  paid to a banking script by name. On a server without that script the payment failed and the
+  player was refunded, so no fine could ever be issued.
+  - A fine, a bill and a speed camera fine now all pay into a department's account through
+    [dps_core](https://github.com/DPS-Enhanced/dps_core). No banking script is named.
+  - The money goes to **the officer's own department**: a sheriff's fine pays the sheriff's
+    account. A speed camera pays `police`.
+  - If the money cannot be banked, the player gets it back. A fine never just vanishes.
+  - A bill now needs the officer on duty, and its amount is checked the same way as a fine's.
+  - A speed camera fine must be one of the fines in the config.
+- **The ankle tracker is made safe (0.3.1).**
+  - Only an on-duty officer can fit or remove one. Before, any player standing close could.
+  - The server reads where a tracked player is from its own copy of them. Before, the tracked
+    player's own game reported the place and named who to tell, so it could send any position
+    to any player.
+  - Fitting or removing one is reported as `police.tracker`.
+  - The last two calls to the old phone script are gone: the tracker alert, and a billing mail
+    that nothing ever sent. This script no longer names any phone.
 
 ## Install
 
