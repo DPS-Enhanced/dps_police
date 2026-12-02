@@ -339,6 +339,29 @@ RegisterNetEvent('police:server:officerDown', function()
     end)
 end)
 
+-- An officer has pressed their panic button. Like an officer going down, the server writes the
+-- words itself and takes the place from its own reading. It checks that they really are police
+-- and on duty, and lets one officer send one every 30 seconds, so it cannot be used to flood
+-- the board.
+RegisterNetEvent('police:server:panic', function()
+    local src = source --[[@as integer]]
+
+    local player = exports.qbx_core:GetPlayer(src)
+    if not player or not IsLeoAndOnDuty(player) then return end
+    if callTooSoon('panic', src, 30) then return end
+
+    local ped = GetPlayerPed(src)
+    if not ped or ped == 0 then return end
+
+    RaisePoliceCall({
+        coords = GetEntityCoords(ped),
+        text = cleanCallText(locale('info.panic_button', player.PlayerData.charinfo.lastname, player.PlayerData.metadata.callsign or 'N/A'), 64)
+            or locale('info.new_call'),
+        code = '10-33',
+        priority = 1,
+    })
+end)
+
 RegisterNetEvent('police:server:TakeOutImpound', function(plate, garage)
     local src = tonumber(source)
     if not src then return end
