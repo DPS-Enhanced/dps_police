@@ -127,6 +127,7 @@
     "anklet_location": "Anklet location",
     "new_call": "New Call",
     "officer_down": "Officer %s | %s Down",
+    "panic_button": "Panic button: Officer %s | %s",
     "plate_triggered": "A vehicle with plate %s was flagged on %s by radar #%s",
     "plate_triggered_blip": "Vehicle flagged by radar #%s",
     "camera_id": " - Camera ID: ",
