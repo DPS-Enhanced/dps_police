@@ -1,6 +1,11 @@
 {
   "error": {
     "call_too_soon": "You called a moment ago. Wait before calling again.",
+    "coptrunk_no_lockpick": "You need a lockpick",
+    "coptrunk_failed": "The lock held",
+    "coptrunk_lockpick_broke": "The lock held and your lockpick broke",
+    "coptrunk_empty": "Someone got here first. The trunk is empty",
+    "coptrunk_no_room": "You have no room to carry anything",
     "in_vehicle": "You can't do it in a vehicle",
     "license_already": "Player already has a license",
     "error_license": "Player doesn't have that license",
@@ -37,6 +42,7 @@
   },
   "success": {
     "call_sent": "Your call went to the police.",
+    "coptrunk_found": "You cleared out the trunk",
     "uncuffed": "You have been uncuffed",
     "granted_license": "You have been granted a license",
     "grant_license": "You granted a license",
@@ -57,6 +63,8 @@
   },
   "info": {
     "mr": "Mr.",
+    "coptrunk_break_in": "Break into trunk",
+    "coptrunk_alert": "Police vehicle broken into",
     "mrs": "Mrs.",
     "impound_price": "Price the player pays to get vehicle out of impound (can be 0)",
     "plate_number": "License Plate Number",
@@ -203,6 +211,7 @@
   },
   "progressbar": {
     "blood_clear": "Clearing Blood...",
+    "coptrunk_search": "Searching the trunk",
     "bullet_casing": "Removing bullet casings..",
     "robbing": "Robbing Person...",
     "place_object": "Placing object..",

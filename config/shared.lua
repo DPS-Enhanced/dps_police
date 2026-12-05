@@ -70,5 +70,18 @@ return {
             {fine = 250, maxSpeed = 80},
             {fine = 500, maxSpeed = 180},
         }
-    }
+    },
+
+    -- Cop car trunks: the game's own traffic police cars are locked to players, but their trunk
+    -- can be broken into. What it gives is in config/server.lua (copTrunk).
+    copTrunk = {
+        enabled = true,
+        -- the traffic police cars with a trunk worth robbing
+        models = { 'police', 'police2', 'police3', 'sheriff', 'sheriff2' },
+        item = 'lockpick',        -- needed in the pockets to try
+        game = 'medium',          -- dps_minigames lockpick: 'easy' | 'medium' | 'hard'
+        breakChance = 0.4,        -- the lockpick breaks on a failed try this often
+        searchMs = 6000,          -- searching the trunk once it is open
+        distance = 2.5,           -- how close to the trunk the player must stand
+    },
 }

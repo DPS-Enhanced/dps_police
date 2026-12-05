@@ -20,6 +20,26 @@ this resource, and it is licensed GPL-3.0, as this resource is.
 **It works for every law enforcement job, not only `police`.** Any job whose `type` is `leo`
 counts. With `dps_jobs` that is LSPD, BCSO, SASP, FIB, DOC, DFW and the Coast Guard.
 
+## Cop car trunks
+
+The game's own traffic police cars are locked to players and cannot be stolen (dps_vehiclekeys).
+Their trunk can still be broken into:
+
+- Stand at the trunk of a traffic `police`, `police2`, `police3`, `sheriff` or `sheriff2` and
+  choose **Break into trunk** on the eye. You need a lockpick.
+- Pick the lock (the dps_minigames lockpick, or the ox_lib skill check without it). Fail, and the
+  lockpick can break.
+- Then a few seconds searching. Every trunk holds one or two boxes of police ammo (9mm, shotgun
+  shells, sometimes rifle rounds). About one trunk in ten also holds a police gun: a combat pistol
+  most often, a pump shotgun less, a carbine rifle rarely.
+- A trunk is empty after one robbery. A new traffic car has a new trunk.
+- Half the time the break-in sends "Police vehicle broken into" to on-duty officers, and always
+  when an officer is sitting in the car.
+- A player officer's own car (one a script made) is never offered.
+
+What is inside and how often: `copTrunk` in `config/server.lua`. Which cars, the item, how hard
+the lock is: `copTrunk` in `config/shared.lua`. Not yet seen in game.
+
 ## What we changed from qbx_policejob
 
 - Fines no longer need a banking script. Before, a server without `Renewed-Banking` threw an error
@@ -131,4 +151,4 @@ These items must exist in ox_inventory: `handcuffs`, `empty_evidence_bag`, `fill
 
 - `config/shared.lua`: stations, garages, armory, radar fines, the top fine allowed.
 - `config/client.lua`: job vehicles, their liveries and extras.
-- `config/server.lua`: which rank can give licences, tow and lawyer pay.
+- `config/server.lua`: which rank can give licences, tow and lawyer pay, what a cop car trunk holds.
