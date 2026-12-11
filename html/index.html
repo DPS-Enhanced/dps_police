@@ -38,11 +38,19 @@
                     <div class="title">Vehicle locked</div>
                 </div>
             </div>
-            <div class="row"><span class="k">Model</span><span class="v" id="heli-model"></span></div>
-            <div class="row"><span class="k">Plate</span><span class="n" id="heli-plate"></span></div>
-            <div class="row"><span class="k">Speed</span><span class="n" id="heli-speed"></span></div>
+            <div class="row detail"><span class="k">Model</span><span class="v" id="heli-model"></span></div>
+            <div class="row detail">
+                <span class="k">Plate</span>
+                <span class="plate"><span class="state" id="heli-flag" hidden></span><span class="n" id="heli-plate"></span></span>
+            </div>
+            <div class="row detail"><span class="k">Speed</span><span class="n" id="heli-speed"></span></div>
             <div class="row"><span class="k">Street</span><span class="v" id="heli-street"></span></div>
         </div>
+        <div class="readout heli-marker" id="heli-marker" hidden>
+            <span class="k">Marker</span>
+            <span class="v" id="heli-marker-kind"></span>
+        </div>
+        <div class="hints" id="heli-hints" hidden></div>
     </div>
 
     <!-- Fingerprint scanner -->

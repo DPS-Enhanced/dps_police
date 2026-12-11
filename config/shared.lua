@@ -84,4 +84,36 @@ return {
         searchMs = 6000,          -- searching the trunk once it is open
         distance = 2.5,           -- how close to the trunk the player must stand
     },
+
+    -- The police helicopter: camera, spotlight, markers, plate scan and hover.
+    -- Read by the player's game and by the server, so both agree on what a police helicopter is.
+    heli = {
+        -- helicopters that get the camera and the tools
+        models = { 'polmav', 'hvpolmav' },
+        minHeight = 1.5,          -- metres above ground before the camera opens
+
+        plateScan = true,         -- a locked vehicle's plate is checked against the flagged list
+        plateScanSeconds = 3,     -- how long it must stay locked first
+        autoWaypoint = true,      -- locking a vehicle sets the GPS to it
+
+        markers = true,           -- ground markers every on-duty officer sees
+        markerSeconds = 60,       -- how long a marker stays
+        markerGap = 3,            -- seconds an officer waits between two markers
+        markerLimit = 4,          -- markers one officer can have down at once
+        reach = 700.0,            -- metres from the helicopter a marker, scan or light may be
+
+        hover = true,             -- pilot can hold height
+        superHover = true,        -- pilot can hold still in the air
+        superHoverMaxSpeed = 6,   -- mph: faster than this, super hover will not engage
+
+        -- default keys. Each is a key binding, so a player can change it in the game's settings.
+        keys = {
+            marker = 'G',
+            markerKind = 'Z',
+            hover = 'J',
+            superHover = 'K',
+            lightFollow = 'L',
+            display = 'F7',
+        },
+    },
 }

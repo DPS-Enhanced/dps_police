@@ -40,7 +40,56 @@ Their trunk can still be broken into:
 What is inside and how often: `copTrunk` in `config/server.lua`. Which cars, the item, how hard
 the lock is: `copTrunk` in `config/shared.lua`. Not yet seen in game.
 
+## Police helicopter
+
+Works in any helicopter listed in `config/shared.lua` (`heli.models`), for an on-duty officer.
+
+| Key | What it does | Who |
+| --- | --- | --- |
+| E | Camera on and off | anyone aboard |
+| Right mouse | Normal, night vision, thermal | camera |
+| Scroll | Zoom | camera |
+| Space | Let go of a locked vehicle | camera |
+| G | Drop a marker where the sight is | camera |
+| Z | Next marker kind | camera |
+| L | Spotlight follows the camera | anyone aboard |
+| F7 | Display: everything, street only, sight only | camera |
+| H | Spotlight on and off | pilot, co-pilot |
+| J | Hover: hold height | pilot |
+| K | Super hover: hold position | pilot |
+| X | Rappel | rear seats |
+
+G, Z, L, F7, J and K are key bindings. A player can change them in the game's settings under
+Key Bindings, FiveM. They do nothing outside a police helicopter.
+
+- **Lock.** Hold the sight on a vehicle until the scan bar fills. The card shows model, plate,
+  speed and street, and the GPS is set to the vehicle.
+- **Plate scan.** Three seconds after the lock, the server reads the plate and checks it against
+  the flagged list. The card shows Clear or Flagged. A flagged plate raises a 10-60 call on the
+  dispatch board, at most once a minute for each plate.
+- **Markers.** Suspect, Officer down, Perimeter or a plain marker. Every on-duty officer sees a
+  pillar of light in the world and a blip on the map for 60 seconds. One officer can have four
+  down at once.
+- **Spotlight.** Its state is kept on the helicopter, so a player who arrives later sees it too.
+  With follow on, the light points where the camera looks.
+- **Hover.** Hover holds height and leaves steering to the pilot. Super hover holds the helicopter
+  still, and only engages below 6 mph. Both stop when the pilot leaves the seat or the helicopter
+  is damaged.
+
+Every one of these is checked by the server: the officer is on duty, sits in a police helicopter,
+and the marker, light or scanned vehicle is within 700 metres of it.
+
+All of it is set in `config/shared.lua` under `heli`: the helicopters, each feature on or off,
+the times and the default keys.
+
 ## What we changed from qbx_policejob
+
+- **The helicopter gained markers, a plate scan, hover and a light that follows the camera
+  (0.7.0).** See Police helicopter above.
+  - The spotlight no longer sends an event to every player on the server each time it is switched.
+  - The camera looks for a vehicle under the sight five times a second, not every frame.
+  - The camera and the tools now need an on-duty officer. Before, anyone with a police job could
+    use them off duty.
 
 - **The three screens are redrawn in the DPS look (0.6.0).** The security camera feed, the
   helicopter camera and the fingerprint scanner use the same faces, colours and blocks as the HUD.

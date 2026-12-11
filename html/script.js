@@ -53,13 +53,51 @@ const Heli = {
         text('heli-street', data.street);
         text('heli-speed', Math.round((Number(data.speed) || 0) * KMH_TO_MPH) + ' MPH');
     },
+    // The server's answer on the locked plate. No answer yet: no tag.
+    plate(flagged) {
+        const tag = el('heli-flag');
+        tag.hidden = typeof flagged !== 'boolean';
+        tag.classList.toggle('off', flagged === true);
+        tag.textContent = flagged === true ? 'Flagged' : 'Clear';
+    },
+    marker(kind) {
+        el('heli-marker').hidden = !kind;
+        text('heli-marker-kind', kind);
+    },
+    hints(list) {
+        const strip = el('heli-hints');
+        strip.replaceChildren();
+        if (!Array.isArray(list)) return;
+        for (const hint of list) {
+            if (!hint || !hint.key) continue;
+            const item = document.createElement('span');
+            item.className = 'hint';
+            const key = document.createElement('span');
+            key.className = 'key';
+            key.textContent = String(hint.key).toUpperCase();
+            const word = document.createElement('span');
+            word.className = 'k';
+            word.textContent = String(hint.word ?? '');
+            item.append(key, word);
+            strip.append(item);
+        }
+        strip.hidden = strip.children.length === 0;
+    },
+    // 0 everything, 1 street only, 2 the sight and scan bar only
+    mode(value) {
+        const mode = Number(value) || 0;
+        el('heli').classList.toggle('street-only', mode === 1);
+        el('heli').classList.toggle('minimal', mode === 2);
+    },
     clear() {
         el('heli-info').hidden = true;
+        this.plate();
     },
     close() {
         el('heli').hidden = true;
         el('heli-info').hidden = true;
         el('heli-scan').style.width = '0%';
+        this.plate();
     },
 };
 
@@ -107,6 +145,10 @@ window.addEventListener('message', (event) => {
         case 'heliscan': Heli.scan(data.scanvalue); break;
         case 'heliupdateinfo': Heli.info(data); break;
         case 'disablescan': Heli.clear(); break;
+        case 'heliplate': Heli.plate(data.flagged); break;
+        case 'helimarker': Heli.marker(data.kind); break;
+        case 'helihints': Heli.hints(data.hints); break;
+        case 'helimode': Heli.mode(data.mode); break;
         case 'fingerprintOpen': Print.open(); break;
         case 'fingerprintClose': Print.close(); break;
         case 'updateFingerprintId': Print.update(data.fingerprintId); break;

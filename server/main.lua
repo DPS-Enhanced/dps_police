@@ -156,6 +156,13 @@ local function isPlateFlagged(plate)
     return Plates and Plates[plate] and Plates[plate].isflagged
 end
 
+---Used by the helicopter plate scan in heli.lua.
+---@param plate string
+---@return boolean? flagged
+function IsPlateFlagged(plate)
+    return isPlateFlagged(plate)
+end
+
 
 lib.callback.register('police:server:isPlateFlagged', function(_, plate)
     return isPlateFlagged(plate)
@@ -520,10 +527,6 @@ RegisterNetEvent('police:server:SetHandcuffStatus', function(isHandcuffed)
     if not player then return end
     player.Functions.SetMetaData('ishandcuffed', isHandcuffed)
     Player(source).state.invBusy = isHandcuffed
-end)
-
-RegisterNetEvent('heli:spotlight', function(state)
-    TriggerClientEvent('heli:spotlight', -1, source, state)
 end)
 
 -- A speed camera read a plate that is flagged. The player's game reports the hit, so the server
