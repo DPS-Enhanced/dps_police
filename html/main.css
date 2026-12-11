@@ -199,6 +199,51 @@ html, body {
     to { opacity: 1; transform: translateY(-50%); }
 }
 
+.plate {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 10);
+}
+
+.heli-marker { left: calc(var(--u) * 44); top: calc(var(--u) * 44); }
+
+.hints {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--u) * 44);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 24);
+    height: calc(var(--u) * 44);
+    padding: 0 calc(var(--u) * 16);
+    background: var(--haze);
+    border-radius: calc(var(--u) * 11);
+    white-space: nowrap;
+}
+
+.hint {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 8);
+}
+
+.key {
+    font: italic 700 calc(var(--u) * 15) var(--label);
+    letter-spacing: 0.08em;
+    padding: calc(var(--u) * 4) calc(var(--u) * 8);
+    border-radius: calc(var(--u) * 5);
+    background: linear-gradient(180deg, var(--fill-from), var(--edge));
+    color: var(--navy);
+}
+
+#heli.street-only .detail,
+#heli.street-only .hints,
+#heli.street-only .heli-marker,
+#heli.minimal .info,
+#heli.minimal .hints,
+#heli.minimal .heli-marker { display: none; }
+
 /* Fingerprint scanner */
 
 #print {
