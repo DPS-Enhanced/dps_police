@@ -1,7 +1,7 @@
 local config = require 'config.client'.securityCameras
 local currentCamIndex = 0
 local createdCam = 0
-local currentScaleform = -1
+local hintShown = false
 
 local function getCurrentTime()
     local hours = GetClockHours()
@@ -15,34 +15,16 @@ local function getCurrentTime()
     return tostring(hours .. ':' .. minutes)
 end
 
-local function createInstructionalScaleform(scaleform)
-    scaleform = lib.requestScaleformMovie(scaleform)
-    PushScaleformMovieFunction(scaleform, 'CLEAR_ALL')
-    PopScaleformMovieFunctionVoid()
+-- The key to leave the camera, drawn by the library like every other key hint.
+local function showCloseHint()
+    lib.showTextUI('[BACKSPACE] ' .. locale('info.close_camera'))
+    hintShown = true
+end
 
-    PushScaleformMovieFunction(scaleform, 'SET_CLEAR_SPACE')
-    PushScaleformMovieFunctionParameterInt(200)
-    PopScaleformMovieFunctionVoid()
-
-    PushScaleformMovieFunction(scaleform, 'SET_DATA_SLOT')
-    PushScaleformMovieFunctionParameterInt(1)
-    ScaleformMovieMethodAddParamPlayerNameString(GetControlInstructionalButton(1, 194, true))
-    BeginTextCommandScaleformString('STRING')
-    AddTextComponentScaleform(locale('info.close_camera'))
-    EndTextCommandScaleformString()
-    PopScaleformMovieFunctionVoid()
-
-    PushScaleformMovieFunction(scaleform, 'DRAW_INSTRUCTIONAL_BUTTONS')
-    PopScaleformMovieFunctionVoid()
-
-    PushScaleformMovieFunction(scaleform, 'SET_BACKGROUND_COLOUR')
-    PushScaleformMovieFunctionParameterInt(0)
-    PushScaleformMovieFunctionParameterInt(0)
-    PushScaleformMovieFunctionParameterInt(0)
-    PushScaleformMovieFunctionParameterInt(80)
-    PopScaleformMovieFunctionVoid()
-
-    return scaleform
+local function hideCloseHint()
+    if not hintShown then return end
+    lib.hideTextUI()
+    hintShown = false
 end
 
 local function changeSecurityCamera(x, y, z, r)
@@ -51,26 +33,20 @@ local function changeSecurityCamera(x, y, z, r)
         createdCam = 0
     end
 
-    if currentScaleform ~= -1 then
-        SetScaleformMovieAsNoLongerNeeded(currentScaleform)
-        currentScaleform = -1
-    end
-
     local cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
     SetCamCoord(cam, x, y, z)
     SetCamRot(cam, r.x, r.y, r.z, 2)
     RenderScriptCams(true, false, 0, true, true)
     Wait(250)
     createdCam = cam
-    currentScaleform = createInstructionalScaleform('instructional_buttons')
+    showCloseHint()
 end
 
 local function closeSecurityCamera()
     DestroyCam(createdCam, false)
     RenderScriptCams(false, false, 1, true, true)
     createdCam = 0
-    SetScaleformMovieAsNoLongerNeeded(currentScaleform)
-    currentScaleform = -1
+    hideCloseHint()
     ClearTimecycleModifier()
     SetFocusEntity(cache.ped)
     if config.hideRadar then
@@ -144,7 +120,6 @@ RegisterNetEvent('police:client:SetCamera', function(key, isOnline)
 end)
 
 local function listenForCamControls()
-    DrawScaleformMovieFullscreen(currentScaleform, 255, 255, 255, 255, 0)
     SetTimecycleModifier('scanline_cam_cheap')
     SetTimecycleModifierStrength(1.0)
 
@@ -199,7 +174,7 @@ end
 
 CreateThread(function()
     while true do
-        if createdCam == 0 or currentScaleform == -1 then
+        if createdCam == 0 then
             Wait(2000)
         else
             listenForCamControls()

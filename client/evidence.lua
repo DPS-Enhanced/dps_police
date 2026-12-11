@@ -247,11 +247,27 @@ end
 ---@field metadata table
 ---@field serverEventOnPickup string
 
+local evidenceHint
+
+---Shows the pick-up key for the evidence in reach, as a library key hint. nil takes it away.
+---@param text string?
+local function setEvidenceHint(text)
+    if text == evidenceHint then return end
+    evidenceHint = text
+    if text then
+        lib.showTextUI(text)
+    else
+        lib.hideTextUI()
+    end
+end
+
 ---@param args DrawEvidenceIfInRangeArgs
+---@return string? hint the line to show, when the evidence is in reach
 local function drawEvidenceIfInRange(args)
     if getPlayerDistanceFromCoords(args.coords) >= 1.5 then return end
 
-    qbx.drawText3d({ text = args.text, coords = args.coords })
+    -- The words still carry the game's colour codes from when they were drawn in the world.
+    local hint = args.text:gsub('~%a~', '')
 
     if IsControlJustReleased(0, 47) then
         if args.metadata.type == locale('info.casing') then
@@ -260,15 +276,19 @@ local function drawEvidenceIfInRange(args)
 
         TriggerServerEvent(args.serverEventOnPickup, args.evidenceId, args.metadata)
     end
+
+    return hint
 end
 
---- draw 3D text on the ground to show evidence, if they press pickup button, set metadata and add it to their inventory.
+--- show a key hint for the evidence in reach, if they press pickup button, set metadata and add it to their inventory.
 CreateThread(function()
     while true do
         Wait(0)
 
+        local lines = {}
+
         if currentCasing and currentCasing ~= 0 then
-            drawEvidenceIfInRange({
+            lines[#lines + 1] = drawEvidenceIfInRange({
                 evidenceId = currentCasing,
                 coords = casings[currentCasing].coords,
                 text = locale('info.bullet_casing', casings[currentCasing].type),
@@ -283,7 +303,7 @@ CreateThread(function()
         end
 
         if currentBloodDrop and currentBloodDrop ~= 0 then
-            drawEvidenceIfInRange({
+            lines[#lines + 1] = drawEvidenceIfInRange({
                 evidenceId = currentBloodDrop,
                 coords = bloodDrops[currentBloodDrop].coords,
                 text = locale('info.blood_text', dnaHash(bloodDrops[currentBloodDrop].citizenid)),
@@ -298,7 +318,7 @@ CreateThread(function()
         end
 
         if currentFingerprint and currentFingerprint ~= 0 then
-            drawEvidenceIfInRange({
+            lines[#lines + 1] = drawEvidenceIfInRange({
                 evidenceId = currentFingerprint,
                 coords = fingerprints[currentFingerprint].coords,
                 text = locale('info.fingerprint_text'),
@@ -310,6 +330,8 @@ CreateThread(function()
                 serverEventOnPickup = 'evidence:server:AddFingerprintToInventory'
             })
         end
+
+        setEvidenceHint(lines[1] and table.concat(lines, '\n') or nil)
     end
 end)
 

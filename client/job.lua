@@ -114,6 +114,7 @@ local function addGarageMenuItems(destinationOptions, sourceOptions)
     for veh, label in pairs(sourceOptions) do
         destinationOptions[#destinationOptions + 1] = {
             title = label,
+            verb = 'Take out',
             onSelect = function()
                 takeOutVehicle(veh)
             end,
@@ -152,6 +153,7 @@ local function openImpoundMenu()
 
             options[#options + 1] = {
                 title = vName..' ['..v.plate..']',
+                verb = 'Take out',
                 onSelect = function()
                     takeOutImpound(v)
                 end,
