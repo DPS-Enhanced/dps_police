@@ -1,222 +1,274 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@100&display=swap');
+/* dps_police screens, in the DPS Look. Every size goes through --u (screen height / 1080). */
 
-html {
-    overflow-x: hidden;
-    overflow-y: hidden;
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; }
+@font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+
+:root {
+    --u: calc(100vh / 1080);
+    --cream: #f2ead9;
+    --cream-dim: rgba(242, 234, 217, 0.72);
+    --navy: #0e1a2b;
+    --haze: rgba(8, 16, 28, 0.62);
+    --haze-pane: rgba(8, 16, 28, 0.74);
+    --fill-from: #ffc24a;
+    --edge: #ff8a3d;
+    --critical: #e5383b;
+    --label: 'Barlow Condensed', Roboto, Arial, sans-serif;
+    --number: Unbounded, Roboto, Arial, sans-serif;
+    --body: Roboto, Arial, sans-serif;
 }
 
-#helicontainer {
-    font-family: 'Poppins';
-    display:none;
-    position: relative;
-    height: 100vh;
-    width: 100vw;
-    background-color: transparent !important;
-    color: #ffffff;
+html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: var(--cream);
+    user-select: none;
+}
+
+[hidden] { display: none !important; }
+
+/* Shared pieces */
+
+.k {
+    font: italic 700 calc(var(--u) * 15) var(--label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+}
+
+.v {
+    font: italic 700 calc(var(--u) * 22) var(--label);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.n {
+    font: 800 calc(var(--u) * 16) var(--number);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 14);
+    margin-bottom: calc(var(--u) * 24);
+}
+
+.mark {
+    width: calc(var(--u) * 6);
+    align-self: stretch;
+    border-radius: calc(var(--u) * 3);
+    background: linear-gradient(var(--fill-from), var(--edge));
+}
+
+.eyebrow {
+    font: italic 600 calc(var(--u) * 17) var(--label);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fill-from);
+}
+
+.title {
+    font: italic 700 calc(var(--u) * 34) var(--label);
+    line-height: 1.05;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
 }
 
-.vehicleinfo {
-    display:none;
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--u) * 24);
+    height: calc(var(--u) * 44);
 }
 
-.heli-model {
-    position:absolute;
+/* Security camera */
+
+#cam-block {
+    position: absolute;
+    inset: 0;
+    background: #0b0d10;
+}
+
+.readout {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 14);
+    height: calc(var(--u) * 44);
+    padding: 0 calc(var(--u) * 16);
+    background: var(--haze);
+    border-radius: calc(var(--u) * 11);
+    box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+}
+
+.cam-tl { left: calc(var(--u) * 44); top: calc(var(--u) * 44); }
+.cam-tr { right: calc(var(--u) * 44); top: calc(var(--u) * 44); }
+.cam-br { right: calc(var(--u) * 44); bottom: calc(var(--u) * 44); }
+
+.cam-name {
     left: 50%;
-    top: 35%;
-    transform: translate(-50%, -50%);
-    text-shadow:
-    -1px -1px 0 #000,
-        1px -1px 0 #000,
-        -1px 1px 0 #000,
-        1px 1px 0 #000;
+    bottom: calc(var(--u) * 44);
+    transform: translateX(-50%);
+    max-width: 50vw;
 }
 
-.heli-plate {
-    position:absolute;
-    left: 50%;
-    bottom: 30%;
-    transform: translate(-50%, -50%);
-    text-shadow:
-    -1px -1px 0 #000,
-        1px -1px 0 #000,
-        -1px 1px 0 #000,
-        1px 1px 0 #000;
+.state {
+    font: italic 700 calc(var(--u) * 15) var(--label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: calc(var(--u) * 4) calc(var(--u) * 8);
+    border-radius: calc(var(--u) * 5);
+    background: var(--cream);
+    color: var(--navy);
 }
 
-.heli-street {
-    position:absolute;
-    left: 70%;
-    top: 50.7%;
-    transform: translate(-50%, -50%);
-    text-shadow:
-    -1px -1px 0 #000,
-        1px -1px 0 #000,
-        -1px 1px 0 #000,
-        1px 1px 0 #000;
+.state.off {
+    background: var(--critical);
+    color: var(--cream);
 }
 
-.heli-speed {
-    position:absolute;
-    left: 35%;
-    top: 35%;
-    text-shadow:
-    -1px -1px 0 #000,
-        1px -1px 0 #000,
-        -1px 1px 0 #000,
-        1px 1px 0 #000;
-    font-size: 22px;
-}
+/* Helicopter camera */
 
-.heli-rectangle {
-    position:absolute;
+.reticle {
+    position: absolute;
     left: 50%;
     top: 50%;
-    width: 70px;
-    height: 70px;
-    background: transparent;
-    border: 1px solid #ab0c0c;
+    width: calc(var(--u) * 72);
+    height: calc(var(--u) * 72);
     transform: translate(-50%, -50%);
+    border: calc(var(--u) * 2) solid var(--cream);
+    border-radius: calc(var(--u) * 8);
+    opacity: 0.85;
 }
 
 .scan {
-    position:absolute;
-    left: 37%;
-    bottom: 39%;
-    border: 2px solid #cccccc;
-    background: rgba(155, 155, 155, 0.0);
-    height: 20vh;
-    width: 1vw;
-}
-
-.scanBar {
-    background: #cccccc;
-}
-
-#camcontainer {
-    font-family: 'Poppins';
-    position: relative;
-    height: 100vh;
-    background-color: transparent !important;
-}
-
-#camlabel {
     position: absolute;
     left: 50%;
-    bottom: 10%;
-    transform: translate(-50%, -50%);
-    font-size: 20px;
-    color: white;
-    background: rgba(0,0,0,0.9);
-    padding: 0.3vw;
-    text-align:center;
+    top: calc(50% + var(--u) * 60);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 14);
+    height: calc(var(--u) * 34);
+    padding: 0 calc(var(--u) * 16);
+    background: var(--haze);
+    border-radius: calc(var(--u) * 11);
+    box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+}
+
+.track {
+    width: calc(var(--u) * 180);
+    height: calc(var(--u) * 8);
+    border-radius: calc(var(--u) * 5);
+    background: rgba(242, 234, 217, 0.16);
+    overflow: hidden;
+}
+
+.fill {
+    width: 0;
+    height: 100%;
+    background: linear-gradient(90deg, var(--fill-from), var(--edge));
+}
+
+.info {
+    position: absolute;
+    right: calc(var(--u) * 44);
+    top: 50%;
+    transform: translateY(-50%);
+    width: calc(var(--u) * 380);
+    padding: calc(var(--u) * 24);
+    background: var(--haze-pane);
+    border-radius: calc(var(--u) * 11);
+    box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+    animation: arrive 200ms ease-out;
+}
+
+@keyframes arrive {
+    from { opacity: 0; transform: translateY(-50%) translateX(calc(var(--u) * 24)); }
+    to { opacity: 1; transform: translateY(-50%); }
+}
+
+/* Fingerprint scanner */
+
+#print {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 24);
+}
+
+.box {
+    width: calc(var(--u) * 460);
+    padding: calc(var(--u) * 24);
+    background: var(--haze-pane);
+    border-radius: calc(var(--u) * 11);
+    box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge);
+}
+
+.buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: calc(var(--u) * 24);
+}
+
+button {
+    height: calc(var(--u) * 44);
+    padding: 0 calc(var(--u) * 24);
+    border: 0;
+    border-radius: calc(var(--u) * 8);
+    font: italic 700 calc(var(--u) * 19) var(--label);
+    letter-spacing: 0.03em;
     text-transform: uppercase;
+    cursor: pointer;
 }
 
-#camtimelabel {
-    position: absolute;
-    right: 10%;
-    top: 10%;
-    font-size: 20px;
-    color: white;
-    background: rgba(0,0,0,0.9);
-    padding: 0.3vw;
+button.lead {
+    background: linear-gradient(90deg, var(--fill-from), var(--edge));
+    color: var(--navy);
 }
 
-#camdatelabel {
-    position: absolute;
-    left: 10%;
-    top: 10%;
-    font-size: 20px;
-    color: white;
-    background: rgba(0,0,0,0.9);
-    padding: 0.3vw;
+.hints { display: flex; gap: calc(var(--u) * 8); }
+
+.hint {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 8);
+    height: calc(var(--u) * 34);
+    padding-right: calc(var(--u) * 14);
+    background: var(--haze);
+    border-radius: calc(var(--u) * 11);
+    overflow: hidden;
 }
 
-#iplabel {
-    position: absolute;
-    right: 10%;
-    bottom: 15%;
-    transform: translate(0, -50%);
-    font-size: 20px;
-    color: white;
-    background: rgba(0,0,0,0.9);
-    padding: 0.3vw;
+.key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(var(--u) * 34);
+    height: 100%;
+    padding: 0 calc(var(--u) * 8);
+    box-sizing: border-box;
+    background: linear-gradient(var(--fill-from), var(--edge));
+    color: var(--navy);
+    font: 700 calc(var(--u) * 15) var(--body);
 }
 
-#connectedlabel {
-    position: absolute;
-    right: 10%;
-    bottom: 10%;
-    transform: translate(0, -50%);
-    font-size: 20px;
-    color: white;
-    background: rgba(0,0,0,0.9);
-    padding: 0.3vw;
-}
-
-.connected {
-    color:#3cc71a!important;
-}
-
-.disconnect {
-    color:#ba1e1e!important;
-}
-
-#blockscreen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(25,25,25,1.0);
-    display: none;
-    z-index: -99;
-}
-
-.fingerprint-container {
-    display: none;
-    position: relative;
-    width: 60vh;
-    margin: 0 auto;
-    top: 10vh;
-}
-
-.fingerprint-frame {
-    width: 60vh;
-}
-
-.take-fingerprint {
-    position: absolute;
-    height: 12.5vh;
-    width: 10vh;
-    background: rgba(250, 250, 250, 0.45);
-    margin: 0 auto;
-    left: 0;
-    right: 0;
-    bottom: 15vh;
-    transition: 0.1s;
-}
-
-.take-fingerprint:hover {
-    background: rgba(250, 250, 250, 0.65);
-}
-
-.fingerprint-id {
-    position: absolute;
-    width: 22vh;
-    height: 13vh;
-    top: 23vh;
-    margin: 0 auto;
-    left: 0;
-    right: 0;
-    text-align: center;
-    padding-top: 2vh;
-    font-family: 'Poppins';
-    font-weight: bold;
-}
-
-.fingerprint-id > p {
-    padding-top: 2vh;
-    font-weight: lighter;
+.word {
+    font: italic 700 calc(var(--u) * 17) var(--label);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
 }

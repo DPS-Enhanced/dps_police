@@ -5,7 +5,7 @@ name 'dps_police'
 author 'DPS Enhanced. A port of qbx_policejob by the Qbox Project.'
 description 'Police for Qbox: duty, cuffs, escort, evidence, fingerprints, fines, impound, radar and jail, for every law enforcement job. A port of qbx_policejob.'
 repository 'https://github.com/DPS-Enhanced/dps_police'
-version '0.5.0'
+version '0.6.0'
 license 'GPL-3.0-or-later'
 
 -- This resource takes the place of qbx_policejob. Scripts that call it by that name keep working
@@ -33,10 +33,9 @@ ui_page 'html/index.html'
 
 files {
     'html/index.html',
-    'html/vue.min.js',
     'html/script.js',
-    'html/fingerprint.png',
     'html/main.css',
+    'html/fonts/*',
     'config/client.lua',
     'config/shared.lua',
     'locales/*.json'
