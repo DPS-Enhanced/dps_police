@@ -42,6 +42,15 @@ the lock is: `copTrunk` in `config/shared.lua`. Not yet seen in game.
 
 ## What we changed from qbx_policejob
 
+- **The three screens are redrawn in the DPS look (0.6.0).** The security camera feed, the
+  helicopter camera and the fingerprint scanner use the same faces, colours and blocks as the HUD.
+  - The helicopter camera shows a scan bar under the sight, and a card with model, plate, speed
+    (in mph) and street once a vehicle is locked.
+  - The fingerprint scanner is a small box: the ID, a Scan button, Esc to close.
+  - Nothing is loaded from the internet any more. The fonts ship in `html/fonts`. Before, the
+    screens fetched Bootstrap, jQuery and a font from other sites each time they opened.
+  - 1.4 MB lighter: the scanner photo and the Vue library are gone.
+
 - Fines no longer need a banking script. Before, a server without `Renewed-Banking` threw an error
   after the player had already been charged. Now the fine is taken either way, and it is banked to
   the department only if `Renewed-Banking` is running.
