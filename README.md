@@ -84,6 +84,13 @@ the times and the default keys.
 
 ## What we changed from qbx_policejob
 
+- **Every prompt is drawn by the library, in the DPS look (0.7.1).**
+  - The security camera's "close" key was the game's own button bar. It is a key hint now.
+  - Evidence on the ground showed its pick-up key as floating text in the world. It is a key
+    hint now, and two pieces in reach show as two lines.
+  - Placing and removing cones, barriers and spike strips used a bar while everything else used
+    the ring. All of them use the ring now.
+  - The garage and impound menus say "Take out" on the row in focus.
 - **The helicopter gained markers, a plate scan, hover and a light that follows the camera
   (0.7.0).** See Police helicopter above.
   - The spotlight no longer sends an event to every player on the server each time it is switched.
