@@ -7,18 +7,20 @@ local updatingCops = false
 Plates = {}
 IsUsingXTPrison = GetResourceState('xt-prison'):find('start')
 
----DPS: pays a fine into a department's account, through dps_core. Every fine, bill and speed
----camera fine takes this one road. qbx_policejob called a banking script by name, which failed
----on a server without it after the player had already been charged.
+---DPS: pays a fine into the city's account, through dps_core. Every fine, bill and speed
+---camera fine takes this one road. Fines are the city's income: a department lives on the budget
+---the city gives it, not on the fines its officers write.
+---qbx_policejob called a banking script by name, which failed on a server without it after the
+---player had already been charged.
 ---@param amount number
----@param department string? the job the money belongs to. The officer's own job. 'police' when there is no officer, as with a speed camera.
+---@param department string? the job that gave the fine, written into the reason. The officer's own job. 'police' when there is no officer, as with a speed camera.
 ---@param reason string? why, for the account's ledger
 ---@param by string? the citizen ID of the officer
 ---@return boolean deposited
 local function depositToDepartment(amount, department, reason, by)
     if GetResourceState('dps_core') ~= 'started' then return false end
     local ok, deposited = pcall(function()
-        return exports.dps_core:AccountAdd(department or 'police', amount, reason, by)
+        return exports.dps_core:AccountAdd('city', amount, ('%s (%s)'):format(reason or 'Fine', department or 'police'), by)
     end)
     return ok and deposited == true
 end
@@ -959,8 +961,8 @@ RegisterNetEvent('police:server:IssueFine', function(targetSrc, lawViolated, fin
         return exports.qbx_core:Notify(src, locale('error.insufficient_funds'), 'error')
     end
 
-    -- The money goes to the officer's own department. If it cannot be banked, the player gets it
-    -- back: a fine must never just vanish.
+    -- The money goes to the city. If it cannot be banked, the player gets it back: a fine must
+    -- never just vanish.
     if not depositToDepartment(fineAmount, officer.PlayerData.job.name, 'Fine: ' .. lawViolated, officerInfo.citizenId) then
         targetPlayer.Functions.AddMoney('bank', fineAmount, 'police-fine-refund')
         return exports.qbx_core:Notify(src, locale('error.fine_payment_failed'), 'error')
