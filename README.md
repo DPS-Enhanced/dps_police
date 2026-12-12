@@ -84,6 +84,11 @@ the times and the default keys.
 
 ## What we changed from qbx_policejob
 
+- **Fines go to the city (0.7.2).** A fine, a bill and a speed camera fine are paid into the
+  city's account, `city`, through [dps_core](https://github.com/DPS-Enhanced/dps_core). Before,
+  they went to the officer's own department. Fines are the city's income, and a department lives
+  on the budget the city gives it. The department that gave the fine is written into the reason on
+  the statement. If the money cannot be banked, the player still gets it back.
 - **Every prompt is drawn by the library, in the DPS look (0.7.1).**
   - The security camera's "close" key was the game's own button bar. It is a key hint now.
   - Evidence on the ground showed its pick-up key as floating text in the world. It is a key
@@ -183,7 +188,7 @@ It works with these other DPS resources:
 
 | Resource | What it does for police |
 |---|---|
-| [dps_core](https://github.com/DPS-Enhanced/dps_core) | Calls to the dispatch board, the department account that fines are paid into, and reports |
+| [dps_core](https://github.com/DPS-Enhanced/dps_core) | Calls to the dispatch board, the city account that fines are paid into, and reports |
 | [dps_jail](https://github.com/DPS-Enhanced/dps_jail) | Holds a prisoner for the sentence. `/jail` hands them over with no other set-up. |
 | [dps_lib](https://github.com/DPS-Enhanced/dps_lib) | The cuff and speed camera sounds |
 
