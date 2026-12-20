@@ -91,7 +91,8 @@ the times and the default keys.
   city's account, `city`, through [dps_core](https://github.com/DPS-Enhanced/dps_core). Before,
   they went to the officer's own department. Fines are the city's income, and a department lives
   on the budget the city gives it. The department that gave the fine is written into the reason on
-  the statement. If the money cannot be banked, the player still gets it back.
+  the statement. If the money cannot be banked, the player still gets it back. Since 0.7.3 that
+  holds for a bill and a speed camera fine too: before, only `/fine` gave the money back.
 - **Every prompt is drawn by the library, in the DPS look (0.7.1).**
   - The security camera's "close" key was the game's own button bar. It is a key hint now.
   - Evidence on the ground showed its pick-up key as floating text in the world. It is a key

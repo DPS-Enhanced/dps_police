@@ -208,7 +208,11 @@ RegisterNetEvent('police:server:Radar', function(fine)
     local player = exports.qbx_core:GetPlayer(src)
     if price < 1 or not player then return end
     if not player.Functions.RemoveMoney('bank', price, 'Radar Fine') then return end
-    depositToDepartment(price, 'police', 'Speed camera fine')
+    -- If it cannot be banked, the player gets it back: a fine must never just vanish.
+    if not depositToDepartment(price, 'police', 'Speed camera fine') then
+        player.Functions.AddMoney('bank', price, 'radar-fine-refund')
+        return
+    end
     exports.qbx_core:Notify(src, locale('info.fine_received', price), 'inform')
 end)
 
@@ -480,7 +484,11 @@ RegisterNetEvent('police:server:BillPlayer', function(targetSrc, price)
     end
 
     if not targetPlayer.Functions.RemoveMoney('bank', price, 'paid-bills') then return end
-    depositToDepartment(price, player.PlayerData.job.name, 'Bill', player.PlayerData.citizenid)
+    -- If it cannot be banked, the player gets it back: a fine must never just vanish.
+    if not depositToDepartment(price, player.PlayerData.job.name, 'Bill', player.PlayerData.citizenid) then
+        targetPlayer.Functions.AddMoney('bank', price, 'paid-bills-refund')
+        return exports.qbx_core:Notify(src, locale('error.fine_payment_failed'), 'error')
+    end
     report('fine', {
         officer = player.PlayerData.citizenid,
         citizen = targetPlayer.PlayerData.citizenid,
