@@ -10,7 +10,8 @@ this resource, and it is licensed GPL-3.0, as this resource is.
 
 ## What it does
 
-- On and off duty, armory, evidence locker, job vehicles and helicopters.
+- On and off duty, job vehicles and helicopters. The armory and the evidence locker are not in
+  this resource: they are left to ox_inventory.
 - Handcuffs (as an item or a command), soft cuffs, escort, search.
 - Evidence: bullet casings, blood drops, fingerprints, gunshot residue, evidence bags.
 - Fines, speed radars, plate flags, impound and depot.
@@ -62,6 +63,8 @@ Works in any helicopter listed in `config/shared.lua` (`heli.models`), for an on
 G, Z, L, F7, J and K are key bindings. A player can change them in the game's settings under
 Key Bindings, FiveM. They do nothing outside a police helicopter.
 
+- **Camera.** It opens only once the helicopter is 1.5 metres off the ground (`minHeight`). The
+  same goes for the rappel.
 - **Lock.** Hold the sight on a vehicle until the scan bar fills. The card shows model, plate,
   speed and street, and the GPS is set to the vehicle.
 - **Plate scan.** Three seconds after the lock, the server reads the plate and checks it against
@@ -154,7 +157,7 @@ the times and the default keys.
   | `police.fine` | A fine or a bill is paid | officer, citizen, amount, reason, notes |
   | `police.jail` | A player is jailed | officer, citizen, months |
   | `police.cash_seized` | An officer seizes cash | officer, citizen, amount |
-  | `police.impound` | A vehicle is impounded | officer, plate, owned, seized, price, where |
+  | `police.impound` | A vehicle is impounded | officer, plate, owned, seized, price, coords |
 
   Officer and citizen are citizen IDs. Nothing is stored by this script.
 - **Fines work, and take one road (0.4.0).** Before, a fine was taken from the player and then
@@ -182,7 +185,8 @@ the times and the default keys.
 2. Do not run `qbx_policejob` as well. This resource answers to its name.
 3. `ensure dps_police` after `qbx_core` and `ox_inventory`.
 
-Needs `ox_lib`, `oxmysql`, `qbx_core` and `ox_inventory`.
+Needs `ox_lib`, `oxmysql`, `qbx_core` and `ox_inventory`. The cop car trunks need `ox_target`. A
+job vehicle's keys are given through `qbx_vehiclekeys`.
 
 It works with these other DPS resources:
 
@@ -193,7 +197,7 @@ It works with these other DPS resources:
 | [dps_lib](https://github.com/DPS-Enhanced/dps_lib) | The cuff and speed camera sounds |
 
 These items must exist in ox_inventory: `handcuffs`, `empty_evidence_bag`, `filled_evidence_bag`,
-`heavyarmor`, `police_stormram`.
+`heavyarmor`, `police_stormram`, `moneybag` (seized cash) and `lockpick` (cop car trunks).
 
 ## Commands
 
@@ -201,12 +205,12 @@ These items must exist in ox_inventory: `handcuffs`, `empty_evidence_bag`, `fill
 |---|---|
 | `/cuff`, `/sc` | Cuff or soft cuff the nearest player |
 | `/escort` | Escort the nearest player |
-| `/jail [id] [time]`, `/unjail [id]` | Send to or release from jail |
+| `/jail`, `/unjail [id]` | Jail the nearest player (it asks for the months), or release a player |
 | `/fine` | Fine a citizen within 5 metres |
 | `/seizecash` | Seize the nearest player's cash |
-| `/callsign [text]` | Set your callsign |
+| `/callsign [number]` | Set your callsign |
 | `/spikestrip` | Place a spike strip |
-| `/pobject [cone/barrier/roadsign/tent/light/delete]` | Place or remove a road object |
+| `/pobject [cone/barrier/roadsign/tent/light/delete]` | Place or remove a road object. Any name in `objects` in `config/shared.lua` works. |
 | `/flagplate [plate] [reason]`, `/unflagplate [plate]`, `/plateinfo [plate]` | Flag, unflag or check a plate |
 | `/depot [price]`, `/impound` | Depot a vehicle for a fee, or impound it for good |
 | `/anklet`, `/ankletlocation [citizenId]` | Fit a tracker, or find one |
@@ -217,8 +221,23 @@ These items must exist in ox_inventory: `handcuffs`, `empty_evidence_bag`, `fill
 | `/paytow [id]`, `/paylawyer [id]` | Pay a tow driver or a lawyer |
 | `/911p [message]` | Anyone: send a report to the police |
 
+Keys, for an on-duty officer:
+
+- **E**: remove the spike strip you stand at. A key binding.
+- **G**: pick up the evidence in reach. Evidence is found by aiming the flashlight at it.
+- **Backspace**: close a security camera.
+
+For other scripts:
+
+- `exports.dps_police:IsHandcuffed()` on the player's game: is this player cuffed.
+- The event `police:server:policeAlert` (text, camera ID), sent from a player's game, raises a
+  call where that player is.
+- The event `police:server:panic`, sent from an on-duty officer's game, raises a 10-33 call.
+  Nothing in this resource sends it.
+
 ## Change it
 
 - `config/shared.lua`: stations, garages, armory, radar fines, the top fine allowed.
-- `config/client.lua`: job vehicles, their liveries and extras.
+- `config/client.lua`: job vehicles, their liveries and extras, the security cameras, and the speed
+  cameras. The speed cameras are off until `radars.enableRadars` is `true`.
 - `config/server.lua`: which rank can give licences, tow and lawyer pay, what a cop car trunk holds.
