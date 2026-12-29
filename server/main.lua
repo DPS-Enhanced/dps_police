@@ -3,7 +3,6 @@ local playerStatus = {}
 local casings = {}
 local bloodDrops = {}
 local fingerDrops = {}
-local updatingCops = false
 Plates = {}
 IsUsingXTPrison = GetResourceState('xt-prison'):find('start')
 
@@ -172,8 +171,9 @@ end)
 
 local function isPoliceForcePresent()
     local players = exports.qbx_core:GetQBPlayers()
-    for i = 1, #players do
-        local job = players[i].PlayerData.job
+    -- the list is by player id, with holes where somebody left
+    for _, player in pairs(players) do
+        local job = player.PlayerData.job
         if job.type == 'leo' and job.grade.level >= 2 then
             return true
         end
@@ -798,15 +798,13 @@ end)
 RegisterNetEvent('police:server:UpdateCurrentCops', function()
     local amount = 0
     local players = exports.qbx_core:GetQBPlayers()
-    if updatingCops then return end
-    updatingCops = true
-    for i = 1, #players do
-        if IsLeoAndOnDuty(players[i]) then
+    -- the list is by player id, with holes where somebody left
+    for _, player in pairs(players) do
+        if IsLeoAndOnDuty(player) then
             amount += 1
         end
     end
     TriggerClientEvent('police:SetCopCount', -1, amount)
-    updatingCops = false
 end)
 
 RegisterNetEvent('evidence:server:ClearCasings', function(casingList)
