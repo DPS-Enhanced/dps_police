@@ -95,6 +95,9 @@ the times and the default keys.
   holds for a bill and a speed camera fine too: before, only `/fine` gave the money back.
 - **Every prompt is drawn by the library, in the DPS look (0.7.1).**
   - The security camera's "close" key was the game's own button bar. It is a key hint now.
+  - The two evidence loops never slept: they ran every frame for everybody. Since 0.7.4 the shot
+    watcher only runs every frame with a gun in hand, and the pick-up hint only with evidence in
+    reach. Otherwise both look five times a second.
   - Evidence on the ground showed its pick-up key as floating text in the world. It is a key
     hint now, and two pieces in reach show as two lines.
   - Placing and removing cones, barriers and spike strips used a bar while everything else used
