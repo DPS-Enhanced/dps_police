@@ -200,9 +200,12 @@ end
 
 CreateThread(function() -- Gunpowder Status when shooting
     while true do
-        Wait(0)
-        if IsPedShooting(cache.ped) and not ignoredWeapons[cache.weapon] then
-            onPlayerShooting()
+        -- A shot only shows for a frame, so it is watched every frame, but only with a gun in hand.
+        if cache.weapon and not ignoredWeapons[cache.weapon] then
+            if IsPedShooting(cache.ped) then onPlayerShooting() end
+            Wait(0)
+        else
+            Wait(200)
         end
     end
 end)
@@ -240,13 +243,6 @@ local function enrichCasingMetadata(metadata)
     end
 end
 
----@class DrawEvidenceIfInRangeArgs
----@field evidenceId integer
----@field coords vector3
----@field text string
----@field metadata table
----@field serverEventOnPickup string
-
 local evidenceHint
 
 ---Shows the pick-up key for the evidence in reach, as a library key hint. nil takes it away.
@@ -261,77 +257,78 @@ local function setEvidenceHint(text)
     end
 end
 
----@param args DrawEvidenceIfInRangeArgs
----@return string? hint the line to show, when the evidence is in reach
-local function drawEvidenceIfInRange(args)
-    if getPlayerDistanceFromCoords(args.coords) >= 1.5 then return end
-
-    -- The words still carry the game's colour codes from when they were drawn in the world.
-    local hint = args.text:gsub('~%a~', '')
-
-    if IsControlJustReleased(0, 47) then
-        if args.metadata.type == locale('info.casing') then
-            enrichCasingMetadata(args.metadata)
-        end
-
-        TriggerServerEvent(args.serverEventOnPickup, args.evidenceId, args.metadata)
-    end
-
-    return hint
+---@param evidence { coords: vector3 }?
+---@return boolean
+local function inReach(evidence)
+    return evidence ~= nil and getPlayerDistanceFromCoords(evidence.coords) < 1.5
 end
 
---- show a key hint for the evidence in reach, if they press pickup button, set metadata and add it to their inventory.
+---The words still carry the game's colour codes from when they were drawn in the world.
+---@param text string
+---@return string
+local function plain(text)
+    return (text:gsub('~%a~', ''))
+end
+
+---Shows a key hint for the evidence in reach. On the pick-up key its details are gathered and it
+---goes to the inventory. Every frame only with evidence in reach, because of the key; else it sleeps.
 CreateThread(function()
     while true do
-        Wait(0)
+        local casing = casings[currentCasing or 0]
+        local blood = bloodDrops[currentBloodDrop or 0]
+        local fingermark = fingerprints[currentFingerprint or 0]
+        if not inReach(casing) then casing = nil end
+        if not inReach(blood) then blood = nil end
+        if not inReach(fingermark) then fingermark = nil end
 
-        local lines = {}
+        if casing or blood or fingermark then
+            local pressed = IsControlJustReleased(0, 47)
+            local lines = {}
 
-        if currentCasing and currentCasing ~= 0 then
-            lines[#lines + 1] = drawEvidenceIfInRange({
-                evidenceId = currentCasing,
-                coords = casings[currentCasing].coords,
-                text = locale('info.bullet_casing', casings[currentCasing].type),
-                metadata = {
-                    type = locale('info.casing'),
-                    street = getStreetLabel(casings[currentCasing].coords),
-                    ammotype = casings[currentCasing].type,
-                    serie = casings[currentCasing].serie
-                },
-                serverEventOnPickup = 'evidence:server:AddCasingToInventory'
-            })
+            if casing then
+                lines[#lines + 1] = plain(locale('info.bullet_casing', casing.type))
+                if pressed then
+                    local metadata = {
+                        type = locale('info.casing'),
+                        street = getStreetLabel(casing.coords),
+                        ammotype = casing.type,
+                        serie = casing.serie
+                    }
+                    enrichCasingMetadata(metadata)
+                    TriggerServerEvent('evidence:server:AddCasingToInventory', currentCasing, metadata)
+                end
+            end
+
+            if blood then
+                local dna = dnaHash(blood.citizenid)
+                lines[#lines + 1] = plain(locale('info.blood_text', dna))
+                if pressed then
+                    TriggerServerEvent('evidence:server:AddBlooddropToInventory', currentBloodDrop, {
+                        type = locale('info.blood'),
+                        street = getStreetLabel(blood.coords),
+                        dnalabel = dna,
+                        bloodtype = blood.bloodtype
+                    })
+                end
+            end
+
+            if fingermark then
+                lines[#lines + 1] = plain(locale('info.fingerprint_text'))
+                if pressed then
+                    TriggerServerEvent('evidence:server:AddFingerprintToInventory', currentFingerprint, {
+                        type = locale('info.fingerprint'),
+                        street = getStreetLabel(fingermark.coords),
+                        fingerprint = fingermark.fingerprint
+                    })
+                end
+            end
+
+            setEvidenceHint(table.concat(lines, '\n'))
+            Wait(0)
+        else
+            setEvidenceHint(nil)
+            Wait(200)
         end
-
-        if currentBloodDrop and currentBloodDrop ~= 0 then
-            lines[#lines + 1] = drawEvidenceIfInRange({
-                evidenceId = currentBloodDrop,
-                coords = bloodDrops[currentBloodDrop].coords,
-                text = locale('info.blood_text', dnaHash(bloodDrops[currentBloodDrop].citizenid)),
-                metadata = {
-                    type = locale('info.blood'),
-                    street = getStreetLabel(bloodDrops[currentBloodDrop].coords),
-                    dnalabel = dnaHash(bloodDrops[currentBloodDrop].citizenid),
-                    bloodtype = bloodDrops[currentBloodDrop].bloodtype
-                },
-                serverEventOnPickup = 'evidence:server:AddBlooddropToInventory'
-            })
-        end
-
-        if currentFingerprint and currentFingerprint ~= 0 then
-            lines[#lines + 1] = drawEvidenceIfInRange({
-                evidenceId = currentFingerprint,
-                coords = fingerprints[currentFingerprint].coords,
-                text = locale('info.fingerprint_text'),
-                metadata = {
-                    type = locale('info.fingerprint'),
-                    street = getStreetLabel(fingerprints[currentFingerprint].coords),
-                    fingerprint = fingerprints[currentFingerprint].fingerprint
-                },
-                serverEventOnPickup = 'evidence:server:AddFingerprintToInventory'
-            })
-        end
-
-        setEvidenceHint(lines[1] and table.concat(lines, '\n') or nil)
     end
 end)
 

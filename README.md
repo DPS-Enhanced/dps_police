@@ -93,6 +93,9 @@ the times and the default keys.
   on the budget the city gives it. The department that gave the fine is written into the reason on
   the statement. If the money cannot be banked, the player still gets it back. Since 0.7.3 that
   holds for a bill and a speed camera fine too: before, only `/fine` gave the money back.
+- **The evidence loops sleep (0.7.4).** Both ran every frame for everybody. The shot watcher now
+  runs every frame only with a gun in hand, and the pick-up hint only with evidence in reach.
+  Otherwise both look five times a second. Not yet seen in game.
 - **Every prompt is drawn by the library, in the DPS look (0.7.1).**
   - The security camera's "close" key was the game's own button bar. It is a key hint now.
   - Evidence on the ground showed its pick-up key as floating text in the world. It is a key
