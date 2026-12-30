@@ -331,9 +331,9 @@ RegisterNetEvent('police:client:GetKidnappedDragger', function()
     TriggerEvent('qb-kidnapping:client:SetKidnapping', isEscorting)
 end)
 
-RegisterNetEvent('police:client:GetCuffed', function(playerId, isSoftcuff)
-    if not QBX.PlayerData.metadata.ishandcuffed then
-        TriggerServerEvent('police:server:SetHandcuffStatus', true)
+-- The server has already put the cuffs on or taken them off (server/cuffs.lua). This only shows it.
+RegisterNetEvent('police:client:GetCuffed', function(playerId, isSoftcuff, cuffing)
+    if cuffing then
         ClearPedTasksImmediately(cache.ped)
         if cache.weapon ~= `WEAPON_UNARMED` then
             SetCurrentPedWeapon(cache.ped, `WEAPON_UNARMED`, true)
@@ -344,22 +344,23 @@ RegisterNetEvent('police:client:GetCuffed', function(playerId, isSoftcuff)
         else
             if config.breakCuffs == true then
                 local isSuccess = lib.skillCheck(config.breakCuffsDifficulty, config.breakCuffsKeys)
-                if isSuccess then
-                    TriggerServerEvent('police:server:SetHandcuffStatus', false)
+                if isSuccess and lib.callback.await('police:server:BreakCuffs', false) then
                     ClearPedTasksImmediately(cache.ped)
                     exports.qbx_core:Notify(locale('success.escapedcuff'), 'success')
                     return
                 end
             end
+            -- Somebody took them off while the wearer was still trying.
+            if not QBX.PlayerData.metadata.ishandcuffed then return end
             cuffType = 48
             exports.qbx_core:Notify(locale('info.cuffed_walk'), 'success')
         end
         getCuffedAnimation(playerId)
     else
+        if lib.skillCheckActive() then lib.cancelSkillCheck() end
         IsEscorted = false
         TriggerEvent('hospital:client:isEscorted', IsEscorted)
         DetachEntity(cache.ped, true, false)
-        TriggerServerEvent('police:server:SetHandcuffStatus', false)
         ClearPedTasksImmediately(cache.ped)
         TriggerServerEvent('InteractSound_SV:PlayOnSource', 'Uncuff', 0.2)
         exports.qbx_core:Notify(locale('success.uncuffed'), 'success')

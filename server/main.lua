@@ -396,18 +396,7 @@ local function isTargetTooFar(src, targetSrc, maxDistance)
     end
 end
 
-lib.callback.register('police:server:CuffPlayer', function(src, cuffedSrc, isSoftcuff)
-    if isTargetTooFar(src, cuffedSrc) then return end
-
-    local player = exports.qbx_core:GetPlayer(src)
-    if not player then return end
-    local cuffedPlayer = exports.qbx_core:GetPlayer(cuffedSrc)
-    if not cuffedPlayer or not player.Functions.GetItemByName('handcuffs') then return end
-
-    TriggerClientEvent('police:client:GetCuffed', cuffedPlayer.PlayerData.source, player.PlayerData.source, isSoftcuff)
-
-    return true
-end)
+-- Cuffs: server/cuffs.lua
 
 RegisterNetEvent('police:server:EscortPlayer', function(escortSrc)
     local src = source
@@ -513,6 +502,7 @@ if not IsUsingXTPrison then
             currentDate.day = 30
         end
 
+        TakeCuffsOff(targetPlayer.PlayerData.source)
         targetPlayer.Functions.SetMetaData('injail', time)
         targetPlayer.Functions.SetMetaData('criminalrecord', {
             hasRecord = true,
@@ -531,13 +521,6 @@ if not IsUsingXTPrison then
         })
     end)
 end
-
-RegisterNetEvent('police:server:SetHandcuffStatus', function(isHandcuffed)
-    local player = exports.qbx_core:GetPlayer(source)
-    if not player then return end
-    player.Functions.SetMetaData('ishandcuffed', isHandcuffed)
-    Player(source).state.invBusy = isHandcuffed
-end)
 
 -- A speed camera read a plate that is flagged. The player's game reports the hit, so the server
 -- checks the plate against its own list before any call goes out.
