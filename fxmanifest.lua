@@ -5,7 +5,7 @@ name 'dps_police'
 author 'DPS Enhanced'
 description 'Police for Qbox: duty, cuffs, escort, evidence, fingerprints, fines, impound, radar and jail, for every law enforcement job.'
 repository 'https://github.com/DPS-Enhanced/dps_police'
-version '0.7.4'
+version '0.7.5'
 license 'GPL-3.0-or-later'
 
 -- This resource takes the place of qbx_policejob. Scripts that call it by that name keep working
