@@ -12,7 +12,8 @@ this resource, and it is licensed GPL-3.0, as this resource is.
 
 - On and off duty, job vehicles and helicopters. The armory and the evidence locker are not in
   this resource: they are left to ox_inventory.
-- Handcuffs (as an item or a command), soft cuffs, escort, search.
+- Handcuffs (as an item or a command), soft cuffs, escort, search. Soft cuffs can be wiggled out of:
+  one try, as they go on. Hard cuffs cannot.
 - Evidence: bullet casings, blood drops, fingerprints, gunshot residue, evidence bags.
 - Fines, speed radars, plate flags, impound and depot.
 - Jail, ankle tracker, security cameras.
@@ -93,6 +94,11 @@ the times and the default keys.
   on the budget the city gives it. The department that gave the fine is written into the reason on
   the statement. If the money cannot be banked, the player still gets it back. Since 0.7.3 that
   holds for a bill and a speed camera fine too: before, only `/fine` gave the money back.
+- **The server keeps the cuffs (0.8.0).** A player's own game used to say when it was free, so a
+  changed game could leave any cuffs at any time. Now `server/cuffs.lua` decides. Wiggling out of
+  soft cuffs stays: one try, within 30 seconds. Nobody can use handcuffs on themselves to get free,
+  and being jailed takes the cuffs off. The net event `police:server:SetHandcuffStatus` is gone.
+  Not yet tried in game.
 - **The count of police on duty is right after somebody leaves (0.7.5).** It stopped with an error
   when a player id was free, and then stayed as it was until a restart.
 - **The evidence loops sleep (0.7.4).** Both ran every frame for everybody. The shot watcher now
